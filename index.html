@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Downfall — Trabajo</title>
+<meta name="description" content="Trabajo sobre Downfall (CVE-2022-40982 / Gather Data Sampling): presentación, simulador interactivo y documentación. Estilo visual xpaze.es.">
+<style>
+@font-face{font-family:"Mona Sans";font-style:normal;font-weight:300 900;font-stretch:75% 125%;font-display:swap;
+  src:url(fonts/monasans-300-900-latin.woff2) format("woff2");
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Mona Sans";font-style:normal;font-weight:300 900;font-stretch:75% 125%;font-display:swap;
+  src:url(fonts/monasans-300-900-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1EFF,U+2020,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;
+  src:url(fonts/ibmplexmono-400-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF,U+FFFD}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;
+  src:url(fonts/ibmplexmono-400-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1EFF,U+2020,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;
+  src:url(fonts/ibmplexmono-500-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF,U+FFFD}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;
+  src:url(fonts/ibmplexmono-500-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1EFF,U+2020,U+2113,U+2C60-2C7F,U+A720-A7FF}
+:root{
+  --paper:#f4f3ef; --paper2:#ebe9e3; --card:#fbfaf7; --ink:#141414; --ink2:#3a3936; --muted:#6e6c66;
+  --line:#1414141a; --line2:#1414142e;
+  --green:#44d742; --green-ink:#1c8a2c; --green-soft:#44d74224;
+  --amber:#d97706; --red:#e5484d; --red-ink:#c3363b; --red-soft:#e5484d1f;
+  --font:"Mona Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+@media (prefers-color-scheme:dark){:root{
+  --paper:#16130f; --paper2:#1d1a15; --card:#201c16; --ink:#f0ece4; --ink2:#cfc8bd; --muted:#9a9388;
+  --line:#ffffff17; --line2:#ffffff2e; --green-ink:#6fc98e; --red-ink:#ee8a5c;
+}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased;min-height:100vh;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:60px 60px;font-size:16px;line-height:1.5}
+@keyframes rise{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+@keyframes lineUp{from{transform:translateY(112%)}to{transform:none}}
+.rise{animation:rise .8s var(--ease) both;animation-delay:calc(var(--i,0)*80ms + 80ms)}
+@media (prefers-reduced-motion:reduce){.rise{animation:none}.ln>span{transform:none}}
+.wrap{max-width:1120px;margin:0 auto;padding:clamp(56px,10vh,100px) max(20px,5vw) 70px;display:flex;flex-direction:column;gap:32px}
+.kicker{display:inline-flex;align-items:center;gap:10px;font:500 14px/1 var(--mono);color:var(--ink2)}
+.kicker::before{content:"+";color:var(--green-ink);font-size:18px;font-weight:600}
+.kicker b{color:var(--ink)}
+h1{font-family:var(--font);font-weight:780;font-stretch:84%;letter-spacing:-.045em;line-height:.88;
+  font-size:clamp(68px,13vw,160px);margin-top:14px}
+h1 .ln{display:block;overflow:hidden;padding-bottom:.03em}
+h1 .ln>span{display:block;animation:lineUp .9s var(--ease) both}
+.lead{font-size:clamp(18px,2.3vw,24px);line-height:1.5;color:var(--ink2);max-width:66ch;text-wrap:pretty}
+.lead .mono{font-family:var(--mono);color:var(--red-ink)} .lead strong{color:var(--ink);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;list-style:none}
+.chips li{padding:7px 14px;border:1px solid var(--line2);border-radius:999px;font:500 13px var(--mono);color:var(--ink2);background:#fbfaf7aa}
+.chips li.hi{background:var(--red-soft);border-color:#e5484d55;color:var(--red-ink)}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:720px){.cards{grid-template-columns:1fr}}
+.cardlink{display:flex;flex-direction:column;gap:12px;padding:28px;border:1px solid var(--line);border-radius:22px;background:var(--card);
+  text-decoration:none;color:inherit;transition:transform .35s var(--ease),box-shadow .35s,border-color .3s;position:relative;overflow:hidden}
+.cardlink::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 100% at 100% 0,var(--red-soft),transparent 60%);opacity:0;transition:opacity .35s}
+.cardlink:hover{transform:translateY(-4px);box-shadow:0 30px 60px -34px #0006;border-color:#e5484d55}
+.cardlink:hover::after{opacity:1}
+.cardlink .ic{width:42px;height:42px;border-radius:12px;background:var(--paper2);border:1px solid var(--line);display:grid;place-items:center;font-size:21px;color:var(--red-ink)}
+.cardlink h2{font-family:var(--font);font-size:30px;font-weight:720;font-stretch:90%;letter-spacing:-.025em}
+.cardlink p{color:var(--muted);font-size:15.5px;line-height:1.5}
+.cardlink p .mono{font-family:var(--mono)}
+.cardlink .go{margin-top:auto;font:600 14px var(--mono);color:var(--red-ink);display:inline-flex;align-items:center;gap:7px}
+.block{display:flex;flex-direction:column;gap:12px}
+.docs{display:flex;flex-wrap:wrap;gap:10px}
+.docs a{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border:1px solid var(--line2);border-radius:999px;
+  text-decoration:none;color:var(--ink2);font:500 14px var(--mono);background:var(--card);transition:.25s}
+.docs a:hover{border-color:var(--red-ink);color:var(--red-ink);transform:translateY(-2px)}
+.note{font-size:14px;color:var(--ink2);border-left:3px solid var(--amber);background:#d977061a;border-radius:10px;padding:12px 16px;max-width:66ch;line-height:1.5}
+.note b{color:var(--ink)}
+.foot{font:500 13px var(--mono);color:var(--muted);border-top:1px solid var(--line);padding-top:20px}
+.foot a{color:var(--red-ink);text-decoration:none}
+.eyebrow{font:500 13px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.live{display:inline-flex;align-items:center;gap:12px;align-self:flex-start;border:1px solid var(--line2);background:var(--card);
+  border-radius:999px;padding:9px 16px;font:500 14px var(--mono);color:var(--ink2);box-shadow:0 14px 30px -24px #0005;flex-wrap:wrap}
+.live .dot{width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px var(--red-soft);animation:lp 1.6s var(--ease) infinite}
+@keyframes lp{0%{box-shadow:0 0 0 0 var(--red-soft)}70%{box-shadow:0 0 0 7px #e5484d00}100%{box-shadow:0 0 0 0 #e5484d00}}
+.live .lab{color:var(--muted)}
+.live .feed{color:var(--red-ink);letter-spacing:.1em;min-width:16ch}
+.live .tag{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em;border-left:1px solid var(--line2);padding-left:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="block">
+    <div class="kicker rise"><b>Vulnerabilidades de hardware</b> · exposición</div>
+    <h1><span class="ln"><span>Downfall</span></span></h1>
+  </div>
+
+  <p class="lead rise" style="--i:1">Cómo la instrucción <span class="mono">gather</span> de los procesadores Intel
+  filtra datos de otros usuarios durante la ejecución especulativa — <strong>Gather Data Sampling (CVE-2022-40982)</strong>.</p>
+
+  <ul class="chips rise" style="--i:2">
+    <li class="hi">CVE-2022-40982</li><li>CVSS 6.5</li><li>Intel 6.ª–11.ª gen</li><li>USENIX Security 2023</li><li>Daniel Moghimi</li>
+  </ul>
+
+  <div class="live rise" style="--i:3" aria-hidden="true">
+    <span class="dot"></span><span class="lab">fuga en directo · clave AES →</span>
+    <span class="feed" id="leak">·· ·· ·· ·· ·· ·· ·· ··</span>
+    <span class="tag">simulada</span>
+  </div>
+
+  <div class="cards rise" style="--i:4">
+    <a class="cardlink" href="presentacion.html">
+      <span class="ic">▣</span>
+      <h2>Presentación</h2>
+      <p>21 diapositivas interactivas: qué es, a qué afecta, cómo funciona, el código del exploit, demo en vivo y mitigaciones. Teclas ◂ ▸ · F · N · O.</p>
+      <span class="go">Ver la presentación →</span>
+    </a>
+    <a class="cardlink" href="simulador.html">
+      <span class="ic">◑</span>
+      <h2>Simulador</h2>
+      <p>El atacante reconstruye una clave AES byte a byte: ventana transitoria, fuga de <span class="mono">gather</span>, mapa de caché Flush+Reload, votación convergente e interruptor de mitigación.</p>
+      <span class="go">Abrir el simulador →</span>
+    </a>
+  </div>
+
+  <div class="block rise" style="--i:4">
+    <div class="eyebrow">Documentación</div>
+    <div class="docs">
+      <a href="documentacion.md">◇ documentacion.md</a>
+      <a href="FUENTES.md">❖ FUENTES.md</a>
+      <a href="README.md">▤ README (guion de clase)</a>
+    </div>
+  </div>
+
+  <p class="note rise" style="--i:5"><b>Simulación didáctica.</b> Reproduce el mecanismo de una vulnerabilidad pública y mitigada desde 2023;
+  el valor residual se modela por software (Crucible) y no se extrae del silicio. Fines educativos.</p>
+
+  <div class="foot rise" style="--i:6">Fuente principal: <a href="https://downfall.page/">downfall.page</a> (Moghimi, USENIX 2023) · Intel INTEL-SA-00828.</div>
+</div>
+<script>
+(function(){
+  var el=document.getElementById('leak'); if(!el) return;
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){ el.textContent='ca fe ba be de ad c0 de'; return; }
+  var key=['ca','fe','ba','be','de','ad','c0','de'], n=0;
+  setInterval(function(){
+    n=(n+1)%(key.length+3);
+    el.textContent=key.map(function(k,i){return i<n?k:'··';}).join(' ');
+  },430);
+})();
+</script>
+</body>
+</html>
