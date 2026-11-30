@@ -459,7 +459,7 @@ details.cc .body{padding:0 16px 16px}
 <span class="kw">shl</span>  $<span class="nu">12</span>,%0              <span class="cm">; × stride (4 KiB)</span>
 <span class="kw">mov</span>  (%2,%0),%0            <span class="cm">; toca fr[byte] → huella en caché</span>
 <span class="kw">ud2</span>                        <span class="cm">; fin de la ventana transitoria</span></div>
-          <div class="codecap">La línea marcada es el fallo: <span class="mono">ymm2</span> recibe el <b>valor residual</b> de la víctima. En el simulador: el <b>«0x..» grande</b> del panel Atacante y la fila «ymm2 ← valor residual».</div>
+          <div class="codecap">La línea marcada es el fallo: <span class="mono">ymm2</span> recibe el <b>valor residual</b> de la víctima. En el simulador: el <b>«0x..» grande</b> del panel Atacante y la fila «ymm2 ← valor residual». <span class="muted">(asm en línea de GCC: <span class="mono">%0–%2</span> son operandos; los <span class="mono">YMM</span> en orden Intel por claridad.)</span></div>
         </div>
       </details>
 

@@ -282,6 +282,83 @@ table.t tr.hi td:first-child{box-shadow:inset 3px 0 0 var(--red)}
 .jump .grid button:hover{border-color:var(--red);transform:translateY(-2px)}
 .jump .grid button b{font-size:20px;color:#fff}
 .jump .grid button span{color:#9a9388;line-height:1.25}
+
+/* ============ Añadidos: índice, bloques, mapa conceptual, fuentes, resultados ============ */
+.chrome .blks{display:flex;gap:4px;align-items:center}
+.chrome .blks i{width:18px;height:5px;border-radius:3px;background:var(--line2);transition:.3s}
+.chrome .blks i.done{background:var(--muted)}
+.chrome .blks i.cur{background:var(--red);width:34px}
+.src{margin-top:auto;font:500 12.5px/1.4 var(--mono);color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+.src b{color:var(--ink2);font-weight:500}
+.team{font:500 14px/1.6 var(--mono);color:var(--muted);margin-top:22px}
+.team b{color:var(--ink2);font-weight:500}
+
+/* índice */
+.idx{display:grid;grid-template-columns:1fr 1fr;gap:12px 28px;counter-reset:b}
+.idx li{list-style:none;display:grid;grid-template-columns:54px 1fr auto;align-items:center;gap:14px;
+  background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 18px;cursor:pointer;transition:.25s}
+.idx li:hover{border-color:#e5484d66;transform:translateY(-2px)}
+.idx li .no{font-family:var(--font);font-weight:780;font-stretch:86%;font-size:36px;letter-spacing:-.04em;color:var(--red-ink);line-height:1}
+.idx li .t{font-weight:720;font-stretch:94%;font-size:22px;letter-spacing:-.015em;line-height:1.1}
+.idx li .d{display:block;font-size:15px;color:var(--muted);font-weight:400;margin-top:3px;letter-spacing:0}
+.idx li .r{font:500 13px var(--mono);color:var(--muted);white-space:nowrap}
+
+/* mapa conceptual */
+.cmap{width:100%;height:auto;display:block}
+.cmap .bx{fill:var(--card);stroke:var(--line2);stroke-width:1.5}
+.cmap .bx.hot{fill:#fff6f5;stroke:#e5484d88}
+.cmap .bx.cool{fill:#f4f7ff;stroke:#2563eb66}
+.cmap .bx.good{fill:#effaee;stroke:#1c8a2c88}
+.cmap .bx.mit{fill:#effaee;stroke:var(--green-ink);stroke-dasharray:7 5;stroke-width:2}
+.cmap .bx.cond{fill:#d977060f;stroke:var(--amber);stroke-dasharray:6 5}
+.cmap .tt{font-family:var(--font);font-weight:720;font-stretch:94%;font-size:20px;fill:var(--ink);letter-spacing:-.01em}
+.cmap .st{font-family:var(--mono);font-weight:500;font-size:13px;fill:var(--muted)}
+.cmap .tt.red{fill:var(--red-ink)} .cmap .tt.blue{fill:var(--blue)} .cmap .tt.green{fill:var(--green-ink)} .cmap .tt.amber{fill:#a45a05}
+.cmap .ar{stroke:var(--ink2);stroke-width:2;fill:none}
+.cmap .ar.red{stroke:var(--red)} .cmap .ar.mit{stroke:var(--green-ink);stroke-dasharray:6 5}
+.cmap .lb{font-family:var(--mono);font-weight:500;font-size:13px;fill:var(--ink2)}
+.cmap .cut{font-family:var(--font);font-weight:800;font-size:26px;fill:var(--green-ink)}
+
+/* llamada a la audiencia */
+.ask{display:flex;align-items:center;gap:18px;border:1px solid #d9770655;background:var(--amber-soft);border-radius:16px;padding:14px 20px}
+.ask .q{font-family:var(--font);font-weight:780;font-size:34px;color:var(--amber);line-height:1}
+.ask p{font-size:18px;color:var(--ink2);line-height:1.4}
+.ask code{font:500 14px var(--mono);background:#14120f;color:#e7e2d7;border-radius:7px;padding:3px 8px;white-space:nowrap}
+
+/* resultados */
+.todo{display:inline-block;font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:#a45a05;
+  background:var(--amber-soft);border:1px solid #d9770655;border-radius:999px;padding:2px 9px;vertical-align:2px}
+table.t.sm{font-size:16px} table.t.sm th,table.t.sm td{padding:9px 12px}
+.pill-n{font:500 12px var(--mono);color:var(--muted)}
+.big{font-family:var(--font);font-weight:780;font-stretch:86%;font-size:120px;letter-spacing:-.05em;line-height:.9}
+
+/* cabecera por diapositiva solo para impresión/PDF */
+.pchrome{display:none}
+
+/* ============ Exportación a PDF: una diapositiva por página, estado final ============ */
+@media print{
+  @page{size:1600px 900px;margin:0}
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  html,body{height:auto;overflow:visible;background:#fff}
+  .deck{position:static;background:none;overflow:visible}
+  .stage{position:static;transform:none!important;width:1600px;height:auto;border-radius:0;box-shadow:none;overflow:visible;background:none}
+  .stage::before,.chrome,.foot,.progress,.hint,.notes,.jump{display:none!important}
+  .slide{position:relative;width:1600px;height:900px;opacity:1!important;visibility:visible!important;
+    break-after:page;page-break-after:always;background:var(--paper);overflow:hidden;transition:none}
+  .slide:last-of-type{break-after:auto;page-break-after:auto}
+  .slide::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+    background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:64px 64px;mask-image:radial-gradient(130% 100% at 70% 20%,#000 30%,transparent 78%)}
+  .slide .rise,.slide.active .rise{animation:none!important;opacity:1!important;transform:none!important}
+  .ln>span,.slide.active .ln>span{animation:none!important;transform:none!important}
+  .ecg,.band .row,.monitor .top .live{animation:none!important}
+  .perf .track i,.lat i,.hist i{transition:none!important}
+  .pchrome{display:flex;position:absolute;left:104px;right:104px;top:46px;align-items:center;gap:16px;z-index:5}
+  .pchrome .sec{margin-left:auto;font:500 14px var(--mono);color:var(--muted)}
+  .pchrome .cnt{font:500 14px var(--mono);color:var(--ink);background:var(--paper2);border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+  .btn{display:none}
+}
+
 </style>
 </head>
 <body>
@@ -291,8 +368,9 @@ table.t tr.hi td:first-child{box-shadow:inset 3px 0 0 var(--red)}
 
     <div class="chrome">
       <span class="brand"><span class="m">◢</span>Downfall</span>
-      <span class="sec" id="sec">Portada</span>
-      <span class="cnt" id="cnt">01 / 21</span>
+      <span class="sec" id="sec">Introducción</span>
+      <span class="blks" id="blks"></span>
+      <span class="cnt" id="cnt">01 / 24</span>
     </div>
 
     <!-- 1 · PORTADA -->
@@ -307,6 +385,7 @@ table.t tr.hi td:first-child{box-shadow:inset 3px 0 0 var(--red)}
           <ul class="chips rise" style="--i:5;margin-top:26px">
             <li class="on">CVE-2022-40982</li><li>CVSS 6.5</li><li>USENIX Security 2023</li><li>Daniel Moghimi · Google</li>
           </ul>
+          <p class="team rise" style="--i:6"><b>Grupo D</b> · Gabriela · Lara · Amelia · Nikhil</p>
         </div>
         <div class="monitor rise" style="--i:3">
           <div class="top"><span class="live"></span> Fuga en directo · núcleo compartido <span class="sim">simulada</span></div>
@@ -320,6 +399,22 @@ table.t tr.hi td:first-child{box-shadow:inset 3px 0 0 var(--red)}
           <div class="keyfeed"><span class="mono muted">clave AES →</span><span class="k" id="m-key">·· ·· ·· ··</span></div>
         </div>
       </div>
+    </section>
+
+    <!-- ÍNDICE (nuevo) -->
+    <section class="slide" data-sec="Índice"
+      data-notes="Este es el recorrido. Siete bloques: introducción, cómo funciona por dentro, a qué afecta y su impacto, el código del exploit con la demo, las mitigaciones, nuestros resultados y las conclusiones. Arriba a la derecha veréis siempre en qué bloque estamos. Podéis pulsar cualquier entrada para saltar a ella.">
+      <div class="kicker rise"><span class="n">00</span> Índice</div>
+      <h2 class="h2 rise" style="--i:1">El recorrido de hoy</h2>
+      <ol class="idx rise" style="--i:2" id="idx">
+        <li data-go="1"><span class="no">1</span><span class="t">Introducción<span class="d">Qué es Downfall y por qué importa</span></span><span class="r"></span></li>
+        <li data-go="2"><span class="no">2</span><span class="t">Funcionamiento<span class="d">Especulación, Flush+Reload, gather, GDS y GVI</span></span><span class="r"></span></li>
+        <li data-go="3"><span class="no">3</span><span class="t">Alcance e impacto<span class="d">CPUs afectadas, modelo de amenaza y demostraciones</span></span><span class="r"></span></li>
+        <li data-go="4"><span class="no">4</span><span class="t">Exploit y demo<span class="d">El código paso a paso y la fuga en acción</span></span><span class="r"></span></li>
+        <li data-go="5"><span class="no">5</span><span class="t">Mitigaciones<span class="d">Microcódigo, coste y por qué no bastaba lo previo</span></span><span class="r"></span></li>
+        <li data-go="6"><span class="no">6</span><span class="t">Resultados<span class="d">Nuestros experimentos: simulador y máquinas reales</span></span><span class="r"></span></li>
+        <li data-go="7"><span class="no">7</span><span class="t">Conclusiones<span class="d">Divulgación, familia de ataques y balance final</span></span><span class="r"></span></li>
+      </ol>
     </section>
 
     <!-- 2 · TRILOGÍA -->
@@ -339,14 +434,15 @@ table.t tr.hi td:first-child{box-shadow:inset 3px 0 0 var(--red)}
     <section class="slide" data-sec="El problema"
       data-notes="Una sola frase: la instrucción gather, pensada para ir más rápido, filtra el contenido del banco de registros vectoriales durante la especulación. El impacto es enorme por la cantidad de hardware: 9 años de CPUs, el 70% del mercado de servidores.">
       <div class="kicker rise"><span class="n">02</span> Por qué importa</div>
-      <h2 class="h2 rise" style="--i:1">Una optimización que lleva <span class="red">9 años</span> filtrando datos</h2>
+      <h2 class="h2 rise" style="--i:1">Una optimización con <span class="red">al menos 9 años</span> en el silicio</h2>
       <div class="tiles rise" style="--i:2;--n:4">
-        <div><small>CPUs afectadas</small><b>6.ª–11.ª</b><em>gen Intel Core · 2015–2021</em></div>
-        <div><small>Mercado servidores Intel</small><b>&gt;70<span style="font-size:28px">%</span></b><em>AWS · Azure · GCP</em></div>
+        <div><small>CPUs afectadas</small><b>6.ª–11.ª</b><em>gen Intel Core · en el mercado desde 2014–2015</em></div>
+        <div><small>Mercado servidores Intel</small><b>&gt;70<span style="font-size:28px">%</span></b><em>nube pública y centros de datos</em></div>
         <div><small>Robar una clave AES</small><b>segundos</b><em>OpenSSL, entre usuarios</em></div>
-        <div><small>Coste del parche</small><b>≤50<span style="font-size:28px">%</span></b><em>rendimiento en cargas gather</em></div>
+        <div><small>Coste del parche</small><b>≤50<span style="font-size:28px">%</span></b><em>según Intel, en cargas con gather</em></div>
       </div>
       <p class="lead rise" style="--i:3">El aislamiento que imponen SO, hipervisor y enclaves <strong>puede ser anulado por el hardware</strong>.</p>
+      <p class="src">Fuentes: <b>downfall.page</b> (años, cuota, tiempos) · <b>Intel INTEL-SA-00828</b> · <b>Phoronix</b> (coste)</p>
     </section>
 
     <!-- 4 · ESPECULACIÓN -->
@@ -470,11 +566,91 @@ table.t tr.hi td:first-child{box-shadow:inset 3px 0 0 var(--red)}
       <p class="lead rise" style="--i:3">Misma raíz (el reenvío defectuoso de <span class="mono">gather</span>). El <strong>microcódigo neutraliza las dos</strong>.</p>
     </section>
 
+    <!-- MAPA CONCEPTUAL (nuevo) -->
+    <section class="slide" data-sec="Mapa conceptual"
+      data-notes="Este mapa conecta todas las piezas. Arriba, la cadena causal: la ejecución especulativa abre una ventana transitoria; dentro de ella, gather reenvía un valor residual del banco de registros vectoriales. Ese valor se codifica en la caché y se recupera con Flush+Reload: el secreto se filtra. Abajo, la víctima deja su dato en el VRF compartido (por SMT o por cambios de contexto), sin usar gather. Y en verde: el microcódigo serializa gather y corta justo el reenvío transitorio, que es la flecha roja. Es el resumen visual de la charla.">
+      <div class="kicker rise"><span class="n">00</span> Cómo encaja todo</div>
+      <h2 class="h2 rise" style="--i:1">Mapa conceptual de Downfall</h2>
+      <div class="rise" style="--i:2">
+        <svg class="cmap" viewBox="0 0 1392 560" role="img" aria-label="Mapa conceptual: especulación, ventana transitoria, gather, valor residual del VRF, Flush+Reload y fuga del secreto; el microcódigo corta el reenvío transitorio.">
+          <defs>
+            <marker id="ah" markerWidth="11" markerHeight="11" refX="8" refY="5" orient="auto"><path d="M0 0 L9 5 L0 10 z" fill="var(--ink2)"/></marker>
+            <marker id="ahr" markerWidth="11" markerHeight="11" refX="8" refY="5" orient="auto"><path d="M0 0 L9 5 L0 10 z" fill="var(--red)"/></marker>
+            <marker id="ahg" markerWidth="11" markerHeight="11" refX="8" refY="5" orient="auto"><path d="M0 0 L9 5 L0 10 z" fill="var(--green-ink)"/></marker>
+          </defs>
+
+          <!-- fila 1: cadena causal -->
+          <g>
+            <rect class="bx cool" x="0" y="44" width="300" height="96" rx="16"/>
+            <text class="tt blue" x="24" y="86">Ejecución</text><text class="tt blue" x="24" y="112">especulativa</text>
+            <text class="st" x="24" y="132">la CPU adivina y sigue</text>
+          </g>
+          <path class="ar" d="M300 92 H360" marker-end="url(#ah)"/>
+          <g>
+            <rect class="bx cool" x="364" y="44" width="300" height="96" rx="16"/>
+            <text class="tt blue" x="388" y="86">Ventana</text><text class="tt blue" x="388" y="112">transitoria</text>
+            <text class="st" x="388" y="132">antes de descartar</text>
+          </g>
+          <path class="ar" d="M664 92 H724" marker-end="url(#ah)"/>
+          <g>
+            <rect class="bx hot" x="728" y="44" width="300" height="96" rx="16"/>
+            <text class="tt red" x="752" y="86">gather</text><text class="tt" x="752" y="112" style="font-size:16px;font-weight:500">VPGATHER · usa el VRF</text>
+            <text class="st" x="752" y="132">se parte en micro-ops</text>
+          </g>
+          <!-- flecha vulnerable (roja) hacia el valor residual -->
+          <path class="ar red" d="M1028 92 H1088" marker-end="url(#ahr)"/>
+          <g>
+            <rect class="bx hot" x="1092" y="44" width="300" height="96" rx="16"/>
+            <text class="tt red" x="1116" y="86">Valor residual</text><text class="tt red" x="1116" y="112">del VRF</text>
+            <text class="st" x="1116" y="132">dato de otro contexto</text>
+          </g>
+
+          <!-- mitigación: corta la flecha roja -->
+          <text class="cut" x="1034" y="36">✂</text>
+          <path class="ar mit" d="M1058 150 C1058 120, 1058 112, 1058 100" marker-end="url(#ahg)"/>
+          <g>
+            <rect class="bx mit" x="930" y="156" width="420" height="64" rx="14"/>
+            <text class="tt green" x="952" y="186" style="font-size:17px">Microcódigo (2023)</text>
+            <text class="st" x="952" y="206">serializa gather → corta el reenvío transitorio</text>
+          </g>
+
+          <!-- fila 2: recuperación -->
+          <path class="ar red" d="M1242 140 V300" marker-end="url(#ahr)"/>
+          <g>
+            <rect class="bx" x="1092" y="304" width="300" height="96" rx="16"/>
+            <text class="tt" x="1116" y="346">Codificar +</text><text class="tt" x="1116" y="372">Flush+Reload</text>
+            <text class="st" x="1116" y="392">byte → línea de caché</text>
+          </g>
+          <path class="ar red" d="M1092 352 H1032" marker-end="url(#ahr)"/>
+          <g>
+            <rect class="bx good" x="728" y="304" width="300" height="96" rx="16"/>
+            <text class="tt green" x="752" y="346">Secreto robado</text>
+            <text class="st" x="752" y="372">clave AES, byte a byte</text>
+            <text class="st" x="752" y="392">muestrear y votar ×N</text>
+          </g>
+
+          <!-- víctima alimenta el VRF compartido -->
+          <g>
+            <rect class="bx cond" x="364" y="304" width="300" height="96" rx="16"/>
+            <text class="tt amber" x="388" y="340">VRF / buffers</text><text class="tt amber" x="388" y="366">SIMD compartidos</text>
+            <text class="st" x="388" y="388">SMT o cambios de contexto</text>
+          </g>
+          <path class="ar" d="M620 304 C680 250, 760 190, 820 144" marker-end="url(#ah)"/>
+          <text class="lb" x="636" y="250">la víctima deja</text>
+          <text class="lb" x="636" y="270">aquí su dato</text>
+          <text class="st" x="0" y="360" style="font-size:15px">La víctima</text>
+          <text class="st" x="0" y="380" style="font-size:15px">no usa gather</text>
+          <text class="st" x="0" y="400" style="font-size:15px">ni coopera.</text>
+        </svg>
+      </div>
+      <p class="src">La flecha roja es el reenvío defectuoso; el microcódigo la corta. Fuente: <b>downfall.page</b> · <b>USENIX Security 2023</b></p>
+    </section>
+
     <!-- 10 · CPUs AFECTADAS -->
     <section class="slide" data-sec="Alcance"
       data-notes="A qué afecta: Intel Core de 6ª (Skylake 2015) a 11ª (Tiger/Rocket Lake 2021) y los Xeon derivados (Skylake-SP, Cascade Lake, Ice Lake-SP) que llenan la nube. NO afecta: Alder Lake y posteriores (rediseñaron el hardware), AMD (gather serializado) ni ARM (no tiene instrucción equivalente).">
       <div class="kicker rise"><span class="n">09</span> Qué hardware</div>
-      <h2 class="h2 rise" style="--i:1">Skylake → Tiger Lake: nueve años de silicio</h2>
+      <h2 class="h2 rise" style="--i:1">Skylake → Tiger Lake: nueve años en el mercado</h2>
       <div class="axis rise" style="--i:2">
         <div class="ln2"></div>
         <div class="seg vuln" style="left:8%;width:58%"></div>
@@ -490,6 +666,7 @@ table.t tr.hi td:first-child{box-shadow:inset 3px 0 0 var(--red)}
         <div><div class="mono green" style="font-size:13px;margin-bottom:10px">NO AFECTADOS</div>
           <ul class="chips"><li class="off">Alder Lake +</li><li class="off">AMD</li><li class="off">ARM</li><li class="off">Atom sin AVX2</li></ul></div>
       </div>
+      <p class="src">Listado completo en <b>Intel INTEL-SA-00828</b> y en la tabla de productos afectados de Intel.</p>
     </section>
 
     <!-- 11 · MODELO DE AMENAZA -->
@@ -507,7 +684,7 @@ table.t tr.hi td:first-child{box-shadow:inset 3px 0 0 var(--red)}
         <div class="card hot"><div class="mono red" style="font-size:13px;margin-bottom:14px">✗ FUERA DE ALCANCE</div>
           <ul class="bullets sm">
             <li class="x">Ataque <strong>puramente remoto</strong> (siempre hace falta código local).</li>
-            <li class="x">Navegador web: <strong>solo teórico</strong>.</li>
+            <li class="x">Navegador web: <strong>posible en teoría, no demostrado</strong>.</li>
             <li class="x">La víctima <strong>no</strong> necesita usar <span class="mono">gather</span> ni cooperar.</li>
           </ul></div>
       </div>
@@ -525,6 +702,7 @@ table.t tr.hi td:first-child{box-shadow:inset 3px 0 0 var(--red)}
         <div><small>Enclaves seguros</small><b>Intel SGX</b><em>fuga desde dentro del enclave</em></div>
       </div>
       <p class="lead rise" style="--i:3">El exploit completo se construyó en <strong>dos semanas</strong>.</p>
+      <p class="src">Fuente: <b>downfall.page</b> · <b>USENIX Security 2023</b> (Moghimi, «Downfall: Exploiting Speculative Data Gathering»)</p>
     </section>
 
     <!-- 13 · CÓDIGO 1 -->
@@ -544,6 +722,7 @@ table.t tr.hi td:first-child{box-shadow:inset 3px 0 0 var(--red)}
     <span class="fn">tt_flush</span>(&amp;fr[i &lt;&lt; FL_STRIDE_SHIFT]);</div>
         <div class="codecap">Una línea de caché por cada valor posible de un byte (0–255).</div>
       </div>
+      <p class="src">Código del framework <b>Crucible</b> (CISPA, IEEE S&amp;P 2026); lo usamos y adaptamos para la demo — no es código propio.</p>
     </section>
 
     <!-- 14 · CÓDIGO 2 -->
@@ -581,6 +760,7 @@ table.t tr.hi td:first-child{box-shadow:inset 3px 0 0 var(--red)}
 <span class="kw">mov</span>  (%2,%0),%0            <span class="cm">; toca fr[byte] → huella en caché</span>
 <span class="kw">ud2</span>                        <span class="cm">; fin de la ventana transitoria</span></div>
       </div>
+      <div class="codecap">Ensamblador en línea de GCC: <span class="mono">%0–%2</span> son operandos; los registros YMM se muestran en orden Intel por claridad.</div>
     </section>
 
     <!-- 16 · CÓDIGO 4 (Reload) -->
@@ -614,7 +794,7 @@ table.t tr.hi td:first-child{box-shadow:inset 3px 0 0 var(--red)}
           <div class="mono muted" style="font-size:13px">clave reconstruida</div>
           <div class="kgrid" id="kgrid"></div>
           <div class="mono" id="kstat" style="font-size:15px;color:var(--red-ink)">0 / 16 bytes</div>
-          <a href="simulador.html" class="btn green">▶ Abrir simulador completo</a>
+          <a href="simulador.html" target="_blank" rel="noopener" class="btn green">▶ Abrir simulador (en vivo)</a>
           <p class="muted" style="font-size:13px;line-height:1.45">Simulación didáctica: el residual se modela por software (Crucible); no se extrae del silicio.</p>
         </div>
       </div>
@@ -636,11 +816,48 @@ table.t tr.hi td:first-child{box-shadow:inset 3px 0 0 var(--red)}
           <div class="mono muted" style="font-size:13px;margin-bottom:14px">sobrecarga del parche (cargas gather)</div>
           <div class="perf" id="perf">
             <div class="row"><span>Intel (peor caso)</span><div class="track"><i data-w="100"></i></div><span class="val">≤50%</span></div>
-            <div class="row"><span>Phoronix / Tom's HW</span><div class="track"><i data-w="78"></i></div><span class="val">~39%</span></div>
+            <div class="row"><span>Phoronix · i7-1165G7</span><div class="track"><i data-w="78"></i></div><span class="val">~39%</span></div>
             <div class="row"><span>Cargas sin gather</span><div class="track"><i class="g" data-w="8"></i></div><span class="val">~0%</span></div>
+          </div>
+          <p class="src" style="margin-top:14px">Coste: <b>Intel</b> (hasta 50 %, comunicado a socios) · <b>Phoronix</b> en un Core i7-1165G7 (11–39 %). Depende de cuánto use <span class="mono">gather</span> la carga.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULTADOS (nuevo) -->
+    <section class="slide" data-sec="Resultados"
+      data-notes="Nuestros resultados tienen dos partes. Izquierda: el simulador Crucible. Cambiando el secreto de la víctima cambia el byte recuperado (0xca da ca, 0x3d da 3d, los dos por encima del 99 por ciento), lo que prueba que se lee la memoria real de la víctima y no una constante. Importante: el equipo de referencia es un Meteor Lake, que NO es vulnerable, así que esto demuestra el MECANISMO, no una fuga de silicio. El control negativo de verdad es parar la víctima o activar la mitigación simulada: entonces no hay byte dominante. Derecha: lo que medimos en máquinas reales del grupo: el estado de la mitigación en cada portátil y, si alguno es de 6.ª a 11.ª gen, el coste del parche con gather activando y desactivando gather_data_sampling. Esos huecos los rellenamos antes de la entrega.">
+      <div class="kicker rise"><span class="n">00</span> Verificación experimental</div>
+      <h2 class="h2 rise" style="--i:1">Nuestros resultados</h2>
+      <div class="cols rise" style="--i:2">
+        <div>
+          <div class="h3" style="margin-bottom:12px">Simulador (Crucible) <span class="pill-n">· Meteor Lake · no vulnerable</span></div>
+          <table class="t sm">
+            <tr><th>Secreto víctima</th><th>Byte dominante</th><th>Proporción</th></tr>
+            <tr class="hi"><td class="mono">0xca</td><td class="mono">ca</td><td class="mono">38031 / 38276 · 99,4 %</td></tr>
+            <tr><td class="mono">0x3d</td><td class="mono">3d</td><td class="mono">34173 / 34343 · 99,5 %</td></tr>
+          </table>
+          <p class="muted" style="font-size:16px;margin-top:12px;line-height:1.45">Cambiar el secreto cambia el byte → se lee la <strong>memoria real</strong> de la víctima, no una constante. El ruido (&lt;1 %) viene del <span class="mono">prefetcher</span>; se reduce desactivándolo.</p>
+          <p class="muted" style="font-size:15px;margin-top:8px;line-height:1.4"><span class="todo">control negativo</span> víctima parada / mitigación activa → <strong>sin byte dominante</strong>.</p>
+        </div>
+        <div>
+          <div class="h3" style="margin-bottom:12px">Máquinas reales del grupo <span class="todo">por rellenar</span></div>
+          <table class="t sm">
+            <tr><th>Equipo</th><th>CPU · gen</th><th>Estado GDS</th></tr>
+            <tr><td class="mono">equipo 1</td><td class="mono">— · —</td><td class="mono">—</td></tr>
+            <tr><td class="mono">equipo 2</td><td class="mono">— · —</td><td class="mono">—</td></tr>
+            <tr><td class="mono">equipo 3</td><td class="mono">— · —</td><td class="mono">—</td></tr>
+            <tr><td class="mono">equipo 4</td><td class="mono">— · —</td><td class="mono">—</td></tr>
+            <tr><td class="mono">equipo 5</td><td class="mono">— · —</td><td class="mono">—</td></tr>
+          </table>
+          <p class="muted" style="font-size:15px;margin-top:10px;line-height:1.45"><span class="mono">cat /sys/devices/system/cpu/vulnerabilities/gather_data_sampling</span></p>
+          <div class="card" style="margin-top:12px;padding:16px 18px">
+            <div class="mono muted" style="font-size:13px;margin-bottom:6px">microbench gather · coste del parche <span class="todo">por medir</span></div>
+            <div style="display:flex;align-items:baseline;gap:10px"><span class="big" style="font-size:52px">—<span style="font-size:24px">%</span></span><span class="muted" style="font-size:15px">con vs. sin mitigación<br>(<span class="mono">gather_data_sampling=off</span>)</span></div>
           </div>
         </div>
       </div>
+      <p class="src">Simulador: <b>lab/DOWNFALL-VICTIM.md</b> de este repositorio (framework Crucible, CISPA). Máquinas reales: medición propia con los scripts del anexo.</p>
     </section>
 
     <!-- 19 · LÍNEA TEMPORAL -->
@@ -742,6 +959,20 @@ table.t tr.hi td:first-child{box-shadow:inset 3px 0 0 var(--red)}
   });
   addEventListener('resize',()=>{fit();fitSlide(slides[cur]);}); fit();
 
+  // --- bloques, renumeración de kickers y cabecera de impresión ---
+  const BLOCKS=[1,1,1,1, 2,2,2,2,2,2,2, 3,3,3, 4,4,4,4,4, 5, 6, 7,7,7];
+  const BLOCK_NAMES=["Introducción","Funcionamiento","Alcance e impacto","Exploit y demo","Mitigaciones","Resultados","Conclusiones"];
+  slides.forEach((sl,i)=>{
+    const kn=sl.querySelector('.kicker .n'); if(kn) kn.textContent=String(i+1).padStart(2,'0');
+    const pc=document.createElement('div'); pc.className='pchrome';
+    pc.innerHTML='<span class="brand"><span class="m">\u25E2</span>Downfall</span>'
+      +'<span class="sec">'+BLOCK_NAMES[(BLOCKS[i]||1)-1]+'</span>'
+      +'<span class="cnt">'+String(i+1).padStart(2,'0')+' / '+slides.length+'</span>';
+    sl.appendChild(pc);
+  });
+  const blksEl=$('#blks'); const blkEls=[];
+  if(blksEl){ for(let b=0;b<BLOCK_NAMES.length;b++){const s=document.createElement('i');s.title=BLOCK_NAMES[b];blksEl.appendChild(s);blkEls.push(s);} }
+
   // ---- navegación ----
   const sec=$('#sec'), cnt=$('#cnt'), prog=$('#progress'), notes=$('#notes'), notesBody=$('#notesBody');
   const dots=$('#dots');
@@ -754,7 +985,8 @@ table.t tr.hi td:first-child{box-shadow:inset 3px 0 0 var(--red)}
     cur=to;
     const sl=slides[cur];
     sl.classList.add('active');
-    sec.textContent=sl.dataset.sec;
+    sec.textContent=BLOCK_NAMES[(BLOCKS[cur]||1)-1];
+    {const cb=BLOCKS[cur]||1; blkEls.forEach((e,i)=>{e.className=(i+1)===cb?'cur':(i+1)<cb?'done':'';});}
     cnt.textContent=String(cur+1).padStart(2,'0')+' / '+String(N).padStart(2,'0');
     prog.style.width=((cur)/(N-1)*100)+'%';
     notesBody.textContent=sl.dataset.notes||'';
@@ -770,6 +1002,11 @@ table.t tr.hi td:first-child{box-shadow:inset 3px 0 0 var(--red)}
   slides.forEach((sl,i)=>{const b=document.createElement('button');
     b.innerHTML=`<b>${String(i+1).padStart(2,'0')}</b><span>${sl.dataset.sec}</span>`;
     b.onclick=()=>{jump.classList.remove('show');go(i);};jg.appendChild(b);});
+
+  document.querySelectorAll('#idx li').forEach(li=>{
+    li.style.cursor='pointer';
+    li.addEventListener('click',()=>{const t=BLOCKS.indexOf(+li.dataset.go); if(t>=0) go(t);});
+  });
 
   addEventListener('keydown',e=>{
     if(e.ctrlKey||e.metaKey||e.altKey) return;
