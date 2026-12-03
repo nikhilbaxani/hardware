@@ -28,6 +28,13 @@
 % ║       – body  → Malacitana‑Sans                                          ║
 % ║       – all else→ Malacitana)                                            ║
 % ╚═══════════════════════════════════════════════════════════════════════════╝
+% Compila con cualquier motor:
+%   - LuaLaTeX / XeLaTeX -> fuentes corporativas Malacitana (.otf, fontspec)
+%   - pdfLaTeX (el compilador por defecto de Overleaf) no puede cargar .otf,
+%     así que usa equivalentes libres: Source Sans (texto) y Source Serif
+%     (títulos), que siguen el mismo esquema sans/serif.
+\RequirePackage{iftex}
+\iftutex
 \RequirePackage{fontspec}
 
 % Sans becomes "main"
@@ -47,6 +54,13 @@
   ItalicFont     = *-Italic.otf,
   BoldItalicFont = *-BoldItalic.otf
 ]{Malacitana}
+\else
+\RequirePackage[T1]{fontenc}
+\RequirePackage{lmodern}                 % monoespaciada vectorial (código)
+\RequirePackage{sourceserifpro}          % \rmfamily -> Source Serif (títulos)
+\RequirePackage[default]{sourcesanspro}  % texto -> Source Sans
+\newcommand*\MalacitanaRoman{\rmfamily}
+\fi
 
 
 \RequirePackage{microtype}
@@ -424,6 +438,7 @@
 
 % –– Base style for all listings ––
 \lstset{
+  upquote=true,          % comillas rectas en el código (pdfLaTeX las curvaba)
   backgroundcolor=\color{codebg},
   basicstyle=\ttfamily\small,
   numbers=left,

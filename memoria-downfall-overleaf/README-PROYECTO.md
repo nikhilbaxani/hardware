@@ -9,11 +9,14 @@ Proyecto listo para Overleaf basado en la plantilla **UMA TFG ETSI Informática*
 1. Comprime esta carpeta en un `.zip` (o usa el `memoria-downfall-overleaf.zip`
    que se entrega al lado) y en Overleaf: **New Project → Upload Project**.
 2. **Menu → Settings**:
-   - **Compiler: LuaLaTeX** (obligatorio: la plantilla usa fuentes OpenType).
    - **Main document: `main.tex`**.
+   - **Compiler:** sirve cualquiera.
+     - **pdfLaTeX** (el que trae Overleaf por defecto): compila directamente y
+       es el más rápido; usa Source Sans / Source Serif en lugar de Malacitana.
+     - **LuaLaTeX**: usa las fuentes corporativas Malacitana (`.otf`). Es más
+       lento; en el plan gratuito puede pasarse del tiempo de compilación.
    - TeX Live reciente (2023 o posterior).
-3. Compila (la primera vez tarda; es normal con estas fuentes). El `latexmkrc`
-   ya configura LuaLaTeX, Biber y la nomenclatura.
+3. Compila. El `latexmkrc` ya configura Biber y la nomenclatura.
 
 ## Qué se ha cambiado respecto a la plantilla original
 

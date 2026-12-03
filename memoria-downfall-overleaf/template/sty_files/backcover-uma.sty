@@ -26,6 +26,7 @@
   \clearpage
   \thispagestyle{empty}%
   \begingroup
+    \iftutex
     \setmainfont[
       Path = {template/fonts/Malacitana/},
       UprightFont    = *-Regular.otf,
@@ -33,6 +34,9 @@
       ItalicFont     = *-Italic.otf,
       BoldItalicFont = *-BoldItalic.otf
     ]{Malacitana}
+    \else % pdfLaTeX: equivalente serif definido en template-TFGspanish-uma.sty
+    \renewcommand*\familydefault{\rmdefault}\normalfont
+    \fi
     % draw a stripe at the bottom
     \begin{tikzpicture}[remember picture,overlay]
       % full-width blue rectangle of height 4cm
