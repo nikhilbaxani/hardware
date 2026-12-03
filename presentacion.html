@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Downfall — Presentación</title>
-<meta name="description" content="Presentación sobre Downfall (CVE-2022-40982 / Gather Data Sampling): qué es, a qué CPUs afecta, cómo funciona, el código del exploit, demo en vivo y mitigaciones. Estilo visual xpaze.es.">
+<meta name="theme-color" content="#05070c">
+<meta name="description" content="Presentación sobre Downfall (CVE-2022-40982 / Gather Data Sampling): qué es, a qué CPUs afecta, cómo funciona, el código del exploit, resultados con el simulador Crucible y mitigaciones.">
 <style>
 /* ============ Tipografía xpaze (Mona Sans + IBM Plex Mono, autoalojadas) ============ */
 @font-face{font-family:"Mona Sans";font-style:normal;font-weight:300 900;font-stretch:75% 125%;font-display:swap;
@@ -359,6 +360,121 @@ table.t.sm{font-size:16px} table.t.sm th,table.t.sm td{padding:9px 12px}
   .btn{display:none}
 }
 
+
+/* ================================================================
+   TEMA "NICS" — adaptación al estilo del PDF (Presentacion_NICS)
+   Oscuro, acento morado + verde esmeralda + ámbar. Mismas clases:
+   solo se redefinen variables y se sobrescriben superficies claras.
+   ================================================================ */
+:root{
+  /* superficies oscuras */
+  --paper:#0b0e16; --paper2:#161b28; --card:#10141e;
+  --ink:#eef1f7; --ink2:#c1c8d6; --muted:#7d8699;
+  --line:#ffffff14; --line2:#ffffff26;
+  /* acento primario = morado (hereda el rol de --red del tema claro) */
+  --red:#b57bf5; --red-ink:#c9a4f8; --red-soft:#b57bf52a;
+  /* verde esmeralda */
+  --green:#2dd4a0; --green-ink:#4fe0b2; --green-soft:#2dd4a028;
+  /* ámbar */
+  --amber:#f0a93a; --amber-soft:#f0a93a26;
+  /* azul frío de apoyo */
+  --blue:#6ea8fe; --blue-soft:#6ea8fe24;
+}
+
+/* lienzo general */
+body{background:#05070c;color:var(--ink)}
+.deck{background:radial-gradient(130% 120% at 72% -10%,#141a29,#070a11 60%)}
+.stage{background:var(--paper);border-radius:16px;
+  box-shadow:0 60px 160px -50px #000e, 0 0 0 1px #ffffff12}
+
+/* fondo: anillos concéntricos arriba-derecha (como el PDF), sin rejilla */
+.stage::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:1;mask-image:none;
+  background:
+    radial-gradient(circle at 87% 40%, transparent 0 128px, #b57bf514 128px 130px, transparent 131px),
+    radial-gradient(circle at 87% 40%, transparent 0 214px, #ffffff0f 214px 216px, transparent 217px),
+    radial-gradient(circle at 87% 40%, transparent 0 308px, #ffffff0b 308px 310px, transparent 311px),
+    radial-gradient(circle at 87% 40%, transparent 0 410px, #ffffff09 410px 412px, transparent 413px)}
+
+/* eyebrow estilo PDF: mayúsculas, mono, espaciado, sin "+" */
+.kicker{text-transform:uppercase;letter-spacing:.2em;color:var(--muted);font-size:13.5px;gap:8px}
+.kicker::before{content:none}
+.kicker .n{color:var(--red-ink);font-weight:600}
+.kicker b{color:var(--ink2)}
+
+/* titular: la parte .red va con degradado morado (clip de texto) */
+.h1 .red,.h2 .red,.big .red{color:#bf8cf7;-webkit-text-fill-color:#bf8cf7}
+
+/* tarjetas con acento (PDF: borde/realce de color) */
+.card.hot{border-color:#b57bf566;box-shadow:0 0 0 1px #b57bf533, 0 30px 60px -45px #b57bf555}
+.idx li:hover{border-color:#b57bf566}
+
+/* chips */
+.chips li{background:#ffffff0a;border-color:var(--line2);color:var(--ink2);backdrop-filter:blur(8px)}
+.chips li.on{background:var(--red-soft);border-color:#b57bf566;color:var(--red-ink)}
+.chips li.off{background:var(--green-soft);border-color:#2dd4a066;color:var(--green-ink)}
+
+/* botón primario morado (el verde conserva su regla propia) */
+.btn{background:var(--red);border-color:var(--red);color:#1c0a2b}
+.btn:hover{background:#c79cf7}
+
+/* bloque de código: oscuro frío + sintaxis fría */
+.code{background:#0c1220;border:1px solid #ffffff14;color:#dfe5f1;box-shadow:0 36px 70px -40px #000a}
+.code .cm{color:#6b7689} .code .kw{color:#c9a4f8}
+.code .fn{color:#7fd4c8} .code .nu{color:#cf9bf5} .code .st{color:#7ee0a0}
+.code .rg{color:#e0a7ec} .code .hl{background:#b57bf52a;box-shadow:inset 3px 0 0 var(--red)}
+.ask code{background:#0c1220;color:#dfe5f1}
+
+/* diagrama flow */
+.node.hot{border-color:#b57bf566;background:#b57bf512}
+.node.hot small{color:var(--red-ink)}
+.node.cool{border-color:#6ea8fe55;background:#6ea8fe12}
+.node.cool small{color:var(--blue)}
+
+/* estado arq/microarq */
+.sbox.hot{border-color:#b57bf555;background:#b57bf512}
+.sbox.hot small{color:var(--red-ink)}
+
+/* barras de rendimiento + ejes */
+.perf .track i{background:linear-gradient(90deg,#9d6bf0,#c79cf7)}
+.perf .track i.g{background:linear-gradient(90deg,#2dd4a0,#5fe3bb)}
+.axis .seg.vuln{background:linear-gradient(90deg,#9d6bf0,#c79cf7)}
+.axis .seg.safe{background:linear-gradient(90deg,#2dd4a0,#5fe3bb)}
+
+/* latencias / teclado demo */
+.lat i.miss{background:#2a3346}
+.kgrid b{background:#0f1420;border-color:var(--line);color:var(--muted)}
+
+/* portada: monitor + osciloscopio oscuros */
+.monitor{background:#0e131fdd;border-color:#b57bf53a;box-shadow:0 44px 90px -46px #000c}
+.scope{background-color:#0a0f1a;border-color:#b57bf524;
+  background:linear-gradient(#b57bf510,#b57bf505),
+    repeating-linear-gradient(90deg,#b57bf514 0 1px,transparent 1px 22px),
+    repeating-linear-gradient(#b57bf514 0 1px,transparent 1px 22px),#0a0f1a}
+.mrows>div{background:#0e131f}
+
+/* mapa conceptual */
+.cmap .bx.hot{fill:#b57bf512;stroke:#b57bf577}
+.cmap .bx.cool{fill:#6ea8fe12;stroke:#6ea8fe66}
+.cmap .bx.good{fill:#2dd4a012;stroke:#2dd4a077}
+.cmap .bx.mit{fill:#2dd4a012;stroke:var(--green-ink)}
+.cmap .bx.cond{fill:#f0a93a12;stroke:var(--amber)}
+
+/* chrome / navegación / marca */
+.brand .m{background:conic-gradient(from 210deg,#b57bf5,#6ea8fe,#2dd4a0,#b57bf5)}
+.progress{background:linear-gradient(90deg,#9d6bf0,#c79cf7)}
+.notes h4{color:var(--red-ink)}
+.chrome .cnt{background:#ffffff0d}
+
+/* exportación a PDF en oscuro */
+@media print{
+  html,body{background:#05070c}
+  .slide::before{opacity:1;mask-image:none;background:
+    radial-gradient(circle at 87% 40%, transparent 0 128px, #b57bf514 128px 130px, transparent 131px),
+    radial-gradient(circle at 87% 40%, transparent 0 214px, #ffffff0f 214px 216px, transparent 217px),
+    radial-gradient(circle at 87% 40%, transparent 0 308px, #ffffff0b 308px 310px, transparent 311px),
+    radial-gradient(circle at 87% 40%, transparent 0 410px, #ffffff09 410px 412px, transparent 413px)}
+}
+
 </style>
 </head>
 <body>
@@ -370,12 +486,12 @@ table.t.sm{font-size:16px} table.t.sm th,table.t.sm td{padding:9px 12px}
       <span class="brand"><span class="m">◢</span>Downfall</span>
       <span class="sec" id="sec">Introducción</span>
       <span class="blks" id="blks"></span>
-      <span class="cnt" id="cnt">01 / 24</span>
+      <span class="cnt" id="cnt">01 / 23</span>
     </div>
 
     <!-- 1 · PORTADA -->
     <section class="slide active center" data-sec="Portada"
-      data-notes="Presento Downfall: una vulnerabilidad de hardware de 2023 que afecta a casi todos los Intel de 2015-2021. La descubrió Daniel Moghimi (Google). Monitor de la derecha: así se ve una fuga, el atacante va robando bytes de una clave. Hoy veremos qué es, cómo funciona, el código, una demo y cómo se mitiga.">
+      data-notes="Presento Downfall: una vulnerabilidad de hardware de 2023 que afecta a casi todos los Intel de 2015-2021. La descubrió Daniel Moghimi (Google). Monitor de la derecha: así se ve una fuga, el atacante va robando bytes de una clave. Hoy veremos qué es, cómo funciona, el código, los resultados y cómo se mitiga.">
       <div class="hero">
         <div>
           <div class="kicker rise" style="--i:0"><b>Vulnerabilidades de hardware</b> · exposición</div>
@@ -403,16 +519,16 @@ table.t.sm{font-size:16px} table.t.sm th,table.t.sm td{padding:9px 12px}
 
     <!-- ÍNDICE (nuevo) -->
     <section class="slide" data-sec="Índice"
-      data-notes="Este es el recorrido. Siete bloques: introducción, cómo funciona por dentro, a qué afecta y su impacto, el código del exploit con la demo, las mitigaciones, nuestros resultados y las conclusiones. Arriba a la derecha veréis siempre en qué bloque estamos. Podéis pulsar cualquier entrada para saltar a ella.">
+      data-notes="Este es el recorrido. Siete bloques: introducción, cómo funciona por dentro, a qué afecta y su impacto, el código del exploit, las mitigaciones, nuestros resultados y las conclusiones. Arriba a la derecha veréis siempre en qué bloque estamos. Podéis pulsar cualquier entrada para saltar a ella.">
       <div class="kicker rise"><span class="n">00</span> Índice</div>
       <h2 class="h2 rise" style="--i:1">El recorrido de hoy</h2>
       <ol class="idx rise" style="--i:2" id="idx">
         <li data-go="1"><span class="no">1</span><span class="t">Introducción<span class="d">Qué es Downfall y por qué importa</span></span><span class="r"></span></li>
         <li data-go="2"><span class="no">2</span><span class="t">Funcionamiento<span class="d">Especulación, Flush+Reload, gather, GDS y GVI</span></span><span class="r"></span></li>
         <li data-go="3"><span class="no">3</span><span class="t">Alcance e impacto<span class="d">CPUs afectadas, modelo de amenaza y demostraciones</span></span><span class="r"></span></li>
-        <li data-go="4"><span class="no">4</span><span class="t">Exploit y demo<span class="d">El código paso a paso y la fuga en acción</span></span><span class="r"></span></li>
+        <li data-go="4"><span class="no">4</span><span class="t">Exploit<span class="d">El código del ataque paso a paso</span></span><span class="r"></span></li>
         <li data-go="5"><span class="no">5</span><span class="t">Mitigaciones<span class="d">Microcódigo, coste y por qué no bastaba lo previo</span></span><span class="r"></span></li>
-        <li data-go="6"><span class="no">6</span><span class="t">Resultados<span class="d">Nuestros experimentos: simulador y máquinas reales</span></span><span class="r"></span></li>
+        <li data-go="6"><span class="no">6</span><span class="t">Resultados<span class="d">Nuestros experimentos con el simulador Crucible</span></span><span class="r"></span></li>
         <li data-go="7"><span class="no">7</span><span class="t">Conclusiones<span class="d">Divulgación, familia de ataques y balance final</span></span><span class="r"></span></li>
       </ol>
     </section>
@@ -780,30 +896,10 @@ table.t.sm{font-size:16px} table.t.sm th,table.t.sm td{padding:9px 12px}
       </div>
     </section>
 
-    <!-- 17 · DEMO EN VIVO -->
-    <section class="slide" data-sec="Demo"
-      data-notes="Demo en vivo. Aquí, el atacante va imprimiendo Recovered XX y la clave AES se reconstruye byte a byte a la derecha. Para la versión completa, con víctima, microarquitectura y la tira de tiempos, abrimos el simulador (botón). Recordar: es simulación didáctica, el valor se modela por software (Crucible).">
-      <div class="kicker rise"><span class="n">16</span> Verlo funcionar</div>
-      <h2 class="h2 rise" style="--i:1">Demo: robar una clave AES byte a byte</h2>
-      <div class="demo rise" style="--i:2">
-        <div class="term">
-          <div class="bar"><i></i><i></i><i></i> &nbsp;atacante · ./downfall → Flush+Reload</div>
-          <div class="feed" id="feed"></div>
-        </div>
-        <div class="side">
-          <div class="mono muted" style="font-size:13px">clave reconstruida</div>
-          <div class="kgrid" id="kgrid"></div>
-          <div class="mono" id="kstat" style="font-size:15px;color:var(--red-ink)">0 / 16 bytes</div>
-          <a href="simulador.html" target="_blank" rel="noopener" class="btn green">▶ Abrir simulador (en vivo)</a>
-          <p class="muted" style="font-size:13px;line-height:1.45">Simulación didáctica: el residual se modela por software (Crucible); no se extrae del silicio.</p>
-        </div>
-      </div>
-    </section>
-
     <!-- 18 · MITIGACIONES -->
     <section class="slide" data-sec="Defensa"
       data-notes="Mitigación: Intel sacó microcódigo en agosto de 2023 que bloquea el reenvío transitorio de gather (añade una serialización). Es lo único que ataca la raíz. El coste: hasta 50% según Intel, hasta 39% en pruebas independientes, en cargas intensivas en gather. Desactivarlo es mala idea. Quitar SMT ayuda pero no basta.">
-      <div class="kicker rise"><span class="n">17</span> Cómo se arregla</div>
+      <div class="kicker rise"><span class="n">16</span> Cómo se arregla</div>
       <h2 class="h2 rise" style="--i:1">Microcódigo: eficaz, pero <span class="red">caro</span></h2>
       <div class="cols rise" style="--i:2">
         <ul class="bullets sm">
@@ -826,44 +922,26 @@ table.t.sm{font-size:16px} table.t.sm th,table.t.sm td{padding:9px 12px}
 
     <!-- RESULTADOS (nuevo) -->
     <section class="slide" data-sec="Resultados"
-      data-notes="Nuestros resultados tienen dos partes. Izquierda: el simulador Crucible. Cambiando el secreto de la víctima cambia el byte recuperado (0xca da ca, 0x3d da 3d, los dos por encima del 99 por ciento), lo que prueba que se lee la memoria real de la víctima y no una constante. Importante: el equipo de referencia es un Meteor Lake, que NO es vulnerable, así que esto demuestra el MECANISMO, no una fuga de silicio. El control negativo de verdad es parar la víctima o activar la mitigación simulada: entonces no hay byte dominante. Derecha: lo que medimos en máquinas reales del grupo: el estado de la mitigación en cada portátil y, si alguno es de 6.ª a 11.ª gen, el coste del parche con gather activando y desactivando gather_data_sampling. Esos huecos los rellenamos antes de la entrega.">
+      data-notes="Nuestros resultados vienen del simulador Crucible. Cambiando el secreto de la víctima cambia el byte recuperado (0xca da ca, 0x3d da 3d, los dos por encima del 99 por ciento), lo que prueba que se lee la memoria real de la víctima y no una constante. Importante: el equipo de referencia es un Meteor Lake, que NO es vulnerable, así que esto demuestra el MECANISMO, no una fuga de silicio. El control negativo de verdad es parar la víctima o activar la mitigación simulada: entonces no hay byte dominante. No haremos demostración en máquinas afectadas reales: no disponemos de hardware vulnerable, así que presentamos solo la reproducción con el simulador.">
       <div class="kicker rise"><span class="n">00</span> Verificación experimental</div>
       <h2 class="h2 rise" style="--i:1">Nuestros resultados</h2>
-      <div class="cols rise" style="--i:2">
-        <div>
-          <div class="h3" style="margin-bottom:12px">Simulador (Crucible) <span class="pill-n">· Meteor Lake · no vulnerable</span></div>
-          <table class="t sm">
-            <tr><th>Secreto víctima</th><th>Byte dominante</th><th>Proporción</th></tr>
-            <tr class="hi"><td class="mono">0xca</td><td class="mono">ca</td><td class="mono">38031 / 38276 · 99,4 %</td></tr>
-            <tr><td class="mono">0x3d</td><td class="mono">3d</td><td class="mono">34173 / 34343 · 99,5 %</td></tr>
-          </table>
-          <p class="muted" style="font-size:16px;margin-top:12px;line-height:1.45">Cambiar el secreto cambia el byte → se lee la <strong>memoria real</strong> de la víctima, no una constante. El ruido (&lt;1 %) viene del <span class="mono">prefetcher</span>; se reduce desactivándolo.</p>
-          <p class="muted" style="font-size:15px;margin-top:8px;line-height:1.4"><span class="todo">control negativo</span> víctima parada / mitigación activa → <strong>sin byte dominante</strong>.</p>
-        </div>
-        <div>
-          <div class="h3" style="margin-bottom:12px">Máquinas reales del grupo <span class="todo">por rellenar</span></div>
-          <table class="t sm">
-            <tr><th>Equipo</th><th>CPU · gen</th><th>Estado GDS</th></tr>
-            <tr><td class="mono">equipo 1</td><td class="mono">— · —</td><td class="mono">—</td></tr>
-            <tr><td class="mono">equipo 2</td><td class="mono">— · —</td><td class="mono">—</td></tr>
-            <tr><td class="mono">equipo 3</td><td class="mono">— · —</td><td class="mono">—</td></tr>
-            <tr><td class="mono">equipo 4</td><td class="mono">— · —</td><td class="mono">—</td></tr>
-            <tr><td class="mono">equipo 5</td><td class="mono">— · —</td><td class="mono">—</td></tr>
-          </table>
-          <p class="muted" style="font-size:15px;margin-top:10px;line-height:1.45"><span class="mono">cat /sys/devices/system/cpu/vulnerabilities/gather_data_sampling</span></p>
-          <div class="card" style="margin-top:12px;padding:16px 18px">
-            <div class="mono muted" style="font-size:13px;margin-bottom:6px">microbench gather · coste del parche <span class="todo">por medir</span></div>
-            <div style="display:flex;align-items:baseline;gap:10px"><span class="big" style="font-size:52px">—<span style="font-size:24px">%</span></span><span class="muted" style="font-size:15px">con vs. sin mitigación<br>(<span class="mono">gather_data_sampling=off</span>)</span></div>
-          </div>
-        </div>
+      <div class="rise" style="--i:2;max-width:880px">
+        <div class="h3" style="margin-bottom:12px">Simulador (Crucible) <span class="pill-n">· Meteor Lake · no vulnerable</span></div>
+        <table class="t sm">
+          <tr><th>Secreto víctima</th><th>Byte dominante</th><th>Proporción</th></tr>
+          <tr class="hi"><td class="mono">0xca</td><td class="mono">ca</td><td class="mono">38031 / 38276 · 99,4 %</td></tr>
+          <tr><td class="mono">0x3d</td><td class="mono">3d</td><td class="mono">34173 / 34343 · 99,5 %</td></tr>
+        </table>
+        <p class="muted" style="font-size:16px;margin-top:14px;line-height:1.5">Cambiar el secreto cambia el byte → se lee la <strong>memoria real</strong> de la víctima (vía PIN), no una constante. Queda verificado el canal <span class="mono">Flush+Reload</span> y el voto estadístico; el reenvío desde el VRF está <strong>simulado</strong>, así que el 99,4 % mide la fiabilidad del canal, no la tasa de un GDS real.</p>
+        <p class="muted" style="font-size:15px;margin-top:10px;line-height:1.45"><span class="todo">control negativo</span> víctima parada / mitigación activa → <strong>sin byte dominante</strong>.</p>
       </div>
-      <p class="src">Simulador: <b>lab/DOWNFALL-VICTIM.md</b> de este repositorio (framework Crucible, CISPA). Máquinas reales: medición propia con los scripts del anexo.</p>
+      <p class="src">Simulador: <b>lab/DOWNFALL-VICTIM.md</b> de este repositorio (framework Crucible, CISPA).</p>
     </section>
 
     <!-- 19 · LÍNEA TEMPORAL -->
     <section class="slide" data-sec="Divulgación"
       data-notes="La divulgación fue responsable: Moghimi avisó a Intel en agosto de 2022 y hubo embargo de casi un año. En agosto de 2023 se publicó todo a la vez: aviso de Intel, microcódigo, y las charlas de Black Hat y USENIX.">
-      <div class="kicker rise"><span class="n">18</span> Cómo se hizo público</div>
+      <div class="kicker rise"><span class="n">17</span> Cómo se hizo público</div>
       <h2 class="h2 rise" style="--i:1">Divulgación coordinada: casi un año de embargo</h2>
       <table class="t rise" style="--i:2">
         <tr><th>Fecha</th><th>Hito</th></tr>
@@ -878,7 +956,7 @@ table.t.sm{font-size:16px} table.t.sm th,table.t.sm td{padding:9px 12px}
     <!-- 20 · COMPARATIVA -->
     <section class="slide" data-sec="Familia"
       data-notes="Para situarlo: Spectre ataca la predicción de saltos; Meltdown la caché L1 tras una excepción; MDS los buffers internos; Downfall el banco de registros vectoriales vía gather. Es un MDS de nueva generación. Y las defensas de MDS (VERW) no cubrían el VRF, por eso hizo falta microcódigo nuevo.">
-      <div class="kicker rise"><span class="n">19</span> Dónde encaja</div>
+      <div class="kicker rise"><span class="n">18</span> Dónde encaja</div>
       <h2 class="h2 rise" style="--i:1">La familia de ejecución transitoria</h2>
       <table class="t rise" style="--i:2">
         <tr><th>Ataque</th><th>Año</th><th>Fuente de la fuga</th><th>Frontera</th></tr>
@@ -893,7 +971,7 @@ table.t.sm{font-size:16px} table.t.sm th,table.t.sm td{padding:9px 12px}
     <!-- 21 · CIERRE -->
     <section class="slide" data-sec="Cierre"
       data-notes="Conclusiones: el hardware puede anular el aislamiento del software; la causa era una optimización presente 9 años; la mitigación existe pero cuesta rendimiento; y para aprenderlo sin hardware vulnerable, un simulador honesto como Crucible es ideal. Fuentes: downfall.page, Intel SA-00828, USENIX 2023. Gracias.">
-      <div class="kicker rise"><span class="n">20</span> Para llevarse</div>
+      <div class="kicker rise"><span class="n">19</span> Para llevarse</div>
       <h2 class="h2 rise" style="--i:1">Conclusiones</h2>
       <ul class="bullets sm rise" style="--i:2">
         <li>El <strong>hardware</strong> puede anular el aislamiento que impone el <strong>software</strong>.</li>
@@ -960,8 +1038,8 @@ table.t.sm{font-size:16px} table.t.sm th,table.t.sm td{padding:9px 12px}
   addEventListener('resize',()=>{fit();fitSlide(slides[cur]);}); fit();
 
   // --- bloques, renumeración de kickers y cabecera de impresión ---
-  const BLOCKS=[1,1,1,1, 2,2,2,2,2,2,2, 3,3,3, 4,4,4,4,4, 5, 6, 7,7,7];
-  const BLOCK_NAMES=["Introducción","Funcionamiento","Alcance e impacto","Exploit y demo","Mitigaciones","Resultados","Conclusiones"];
+  const BLOCKS=[1,1,1,1, 2,2,2,2,2,2,2, 3,3,3, 4,4,4,4, 5, 6, 7,7,7];
+  const BLOCK_NAMES=["Introducción","Funcionamiento","Alcance e impacto","Exploit","Mitigaciones","Resultados","Conclusiones"];
   slides.forEach((sl,i)=>{
     const kn=sl.querySelector('.kicker .n'); if(kn) kn.textContent=String(i+1).padStart(2,'0');
     const pc=document.createElement('div'); pc.className='pchrome';
@@ -1032,8 +1110,6 @@ table.t.sm{font-size:16px} table.t.sm th,table.t.sm td{padding:9px 12px}
 
   // ================= interactivos por diapositiva =================
   const AES_KEY=['ca','fe','ba','be','de','ad','c0','de','13','37','f0','0d','a5','5a','00','ff'];
-  const HEX='0123456789abcdef';
-  const rnd=()=>HEX[Math.random()*16|0]+HEX[Math.random()*16|0];
 
   // --- portada: ECG + contadores + clave ---
   function ecgPath(){
@@ -1093,42 +1169,15 @@ table.t.sm{font-size:16px} table.t.sm th,table.t.sm td{padding:9px 12px}
   }
   function stopHist(){if(histTimer)clearInterval(histTimer);histTimer=null;}
 
-  // --- slide 17: demo terminal + clave ---
-  let demoTimer=null;
-  function demoEnter(){
-    stopDemo();
-    const feed=$('#feed'), grid=$('#kgrid'), stat=$('#kstat'); if(!feed) return;
-    feed.innerHTML=''; grid.innerHTML='';
-    const cells=AES_KEY.map((_,i)=>{const b=document.createElement('b');b.textContent='··';grid.appendChild(b);return b;});
-    let pos=0, lines=[];
-    cells[0].classList.add('cur');
-    demoTimer=setInterval(()=>{
-      if(pos>=16){ feed.innerHTML+=`\n<span class="b">clave AES recuperada ✓</span>`; stopDemo(); return; }
-      const win = Math.random()<.34;
-      const val = win?AES_KEY[pos]:rnd();
-      lines.push(`Recovered <span class="r">${val}</span>`);
-      if(lines.length>9) lines.shift();
-      feed.innerHTML=lines.join('\n');
-      if(win){
-        cells[pos].textContent=AES_KEY[pos]; cells[pos].classList.remove('cur'); cells[pos].classList.add('known');
-        pos++;
-        stat.textContent=pos+' / 16 bytes';
-        if(pos<16) cells[pos].classList.add('cur');
-      }
-    },150);
-  }
-  function stopDemo(){if(demoTimer)clearInterval(demoTimer);demoTimer=null;}
-
-  // --- slide 18: barras de rendimiento ---
+  // --- mitigaciones: barras de rendimiento ---
   function perfEnter(){ $$('#perf i').forEach(i=>{i.style.width='0';requestAnimationFrame(()=>i.style.width=i.dataset.w+'%');}); }
 
   function onEnter(i){
-    stopCover(); stopHist(); stopDemo();
+    stopCover(); stopHist();
     const s=slides[i];
     if(i===0) coverEnter();
     if(s.querySelector('#lat')) latEnter();
     if(s.querySelector('#hist')) histEnter();
-    if(s.querySelector('#feed')) demoEnter();
     if(s.querySelector('#perf')) perfEnter();
   }
 

@@ -10,7 +10,7 @@ Carpeta de entrega para la **exposición en clase** sobre la vulnerabilidad de h
 | [`index.html`](index.html) | **Portada del sitio** (lo que sirve Vercel en `/`): enlaza la presentación, el simulador y la documentación. |
 | [`documentacion.md`](documentacion.md) | **Documentación técnica completa.** Completa `Hardware.pdf` (que terminaba en §2.4): GVI, mitigaciones y rendimiento, verificación con Crucible, detección, línea temporal, comparativa y conclusiones. Con citas `[n]`. |
 | [`FUENTES.md`](FUENTES.md) | **Bibliografía aparte** con todas las citas (downfall.page, Intel SA-00828, USENIX 2023, CVE, etc.). |
-| [`presentacion.html`](presentacion.html) | **Presentación** de 24 diapositivas (estilo dinámico tipo *xpaze.es*): qué es, a qué afecta, cómo funciona, **el código del exploit**, demo en vivo, mitigaciones y cierre. |
+| [`presentacion.html`](presentacion.html) | **Presentación** de 23 diapositivas (tema oscuro estilo NICS): qué es, a qué afecta, cómo funciona, **el código del exploit**, resultados con el simulador Crucible, mitigaciones y cierre. |
 | [`simulador.html`](simulador.html) | **Simulador interactivo** (estilo *xpaze.es*): el atacante reconstruye una clave AES byte a byte; núcleo compartido víctima↔VRF↔atacante, ventana transitoria, fuga de `gather`, mapa de 256 líneas de caché Flush+Reload y votación convergente. Con interruptor de mitigación y elección de secreto (AES / PIN / palabra). |
 | [`fonts/`](fonts/) | **Tipografías autoalojadas** (Mona Sans + IBM Plex Mono, las mismas de *xpaze.es*) en `woff2`. Sin dependencia de red ni de Google Fonts. |
 | [`vercel.json`](vercel.json) | Configuración de despliegue estático en Vercel (sin *build*). |
@@ -27,7 +27,7 @@ Carpeta de entrega para la **exposición en clase** sobre la vulnerabilidad de h
    - `→` / `espacio` / clic derecho de pantalla → **avanzar**
    - `←` / clic izquierdo de pantalla → **atrás**
    - `F` pantalla completa · `N` **notas del orador** (guion por diapositiva) · `O` ir a una diapositiva · `Inicio`/`Fin`
-3. La diapositiva **16 (Demo)** reproduce sola el robo de la clave; su botón abre el simulador completo.
+3. La presentación no incluye diapositiva de demo: para enseñar el ataque en vivo, abre **`simulador.html`** (ver abajo).
 
 ## Demo en vivo
 
