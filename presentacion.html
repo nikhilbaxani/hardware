@@ -951,7 +951,7 @@ body{background:#05070c;color:var(--ink)}
 
     <!-- RESULTADOS (nuevo) -->
     <section class="slide" data-sec="Resultados"
-      data-notes="Nuestros resultados vienen del simulador Crucible. Cambiando el secreto de la víctima cambia el byte recuperado (0xca da ca, 0x3d da 3d, los dos por encima del 99 por ciento), lo que prueba que se lee la memoria real de la víctima y no una constante. Importante: el equipo de referencia es un Meteor Lake, que NO es vulnerable, así que esto demuestra el MECANISMO, no una fuga de silicio. El control negativo de verdad es parar la víctima o activar la mitigación simulada: entonces no hay byte dominante. No haremos demostración en máquinas afectadas reales: no disponemos de hardware vulnerable, así que presentamos solo la reproducción con el simulador.">
+      data-notes="Nuestros resultados vienen del simulador Crucible. Cambiando el secreto de la víctima cambia el byte recuperado (0xca da ca, 0x3d da 3d, los dos por encima del 99 por ciento), lo que prueba que se lee la memoria real de la víctima y no una constante. Importante: el equipo de referencia es un Meteor Lake, que NO es vulnerable, así que esto demuestra el MECANISMO, no una fuga de silicio. Además hicimos el control negativo, que es comprobar que cuando el ataque no debería funcionar, no funciona. Con la víctima parada, el canal lee igual de rápido pero el secreto no aparece ni una vez en más de 35.000 lecturas: solo sale 00, el buffer vacío. Con la mitigación activa no llega ningún dato, solo ruido. Así descartamos que el ca salga por casualidad. No haremos demostración en máquinas afectadas reales: no disponemos de hardware vulnerable, así que presentamos solo la reproducción con el simulador.">
       <div class="kicker rise"><span class="n">00</span> Verificación experimental</div>
       <h2 class="h2 rise" style="--i:1">Nuestros resultados</h2>
       <div class="rise" style="--i:2;max-width:880px">
@@ -962,9 +962,15 @@ body{background:#05070c;color:var(--ink)}
           <tr><td class="mono">0x3d</td><td class="mono">3d</td><td class="mono">34173 / 34343 · 99,5 %</td></tr>
         </table>
         <p class="muted" style="font-size:16px;margin-top:14px;line-height:1.5">Cambiar el secreto cambia el byte → se lee la <strong>memoria real</strong> de la víctima (vía PIN), no una constante. Queda verificado el canal <span class="mono">Flush+Reload</span> y el voto estadístico; el reenvío desde el VRF está <strong>simulado</strong>, así que el 99,4 % mide la fiabilidad del canal, no la tasa de un GDS real.</p>
-        <p class="muted" style="font-size:15px;margin-top:10px;line-height:1.45"><span class="todo">control negativo</span> víctima parada / mitigación activa → <strong>sin byte dominante</strong>.</p>
+        <div class="h3" style="margin:30px 0 12px">Control negativo <span class="pill-n">· secreto 0xca · 45 s por ejecución</span></div>
+        <table class="t sm">
+          <tr><th>Situación</th><th>Byte dominante</th><th>Secreto recuperado</th></tr>
+          <tr><td>Víctima parada</td><td class="mono">00 · buffer vacío</td><td class="mono">0 / 35211</td></tr>
+          <tr><td>Mitigación activa</td><td class="mono">ninguno · ruido</td><td class="mono">0 / 105</td></tr>
+        </table>
+        <p class="muted" style="font-size:16px;margin-top:14px;line-height:1.5">Cuando el ataque no debería funcionar, el secreto <strong>no aparece ni una vez</strong>: el byte recuperado depende de que la víctima lo lea y del reenvío GDS, no de la casualidad.</p>
       </div>
-      <p class="src">Simulador: <b>lab/DOWNFALL-VICTIM.md</b> de este repositorio (framework Crucible, CISPA).</p>
+      <p class="src">Simulador: <b>lab/DOWNFALL-VICTIM.md</b> y <b>lab/control-negativo-downfall.sh</b> (framework Crucible, CISPA).</p>
     </section>
 
     <!-- 19 · LÍNEA TEMPORAL -->

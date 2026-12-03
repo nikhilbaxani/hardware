@@ -15,5 +15,5 @@
 *.run.xml
 *.synctex.gz
 *.toc
-# PDF de salida (se regenera; descomenta la línea para versionarlo)
-main.pdf
+# PDF de salida (se regenera con latexmk). Versionado: es el informe entregable.
+# main.pdf
