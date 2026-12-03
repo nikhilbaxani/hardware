@@ -11,7 +11,7 @@ Carpeta de entrega para la **exposición en clase** sobre la vulnerabilidad de h
 | [`documentacion.md`](documentacion.md) | **Documentación técnica completa.** Completa `Hardware.pdf` (que terminaba en §2.4): GVI, mitigaciones y rendimiento, verificación con Crucible, detección, línea temporal, comparativa y conclusiones. Con citas `[n]`. |
 | [`FUENTES.md`](FUENTES.md) | **Bibliografía aparte** con todas las citas (downfall.page, Intel SA-00828, USENIX 2023, CVE, etc.). |
 | [`presentacion.html`](presentacion.html) | **Presentación** de 24 diapositivas (tema oscuro estilo NICS): qué es, a qué afecta, cómo funciona, **el código del exploit**, demo en vivo, resultados con el simulador Crucible, mitigaciones y cierre. |
-| [`simulador.html`](simulador.html) | **Simulador interactivo** (estilo *xpaze.es*): el atacante reconstruye una clave AES byte a byte; núcleo compartido víctima↔VRF↔atacante, ventana transitoria, fuga de `gather`, mapa de 256 líneas de caché Flush+Reload y votación convergente. Con interruptor de mitigación y elección de secreto (AES / PIN / palabra). |
+| [`simulador.html`](simulador.html) | **Simulador interactivo** con el mismo tema NICS que la presentación y pensado para proyectar: lienzo 1600×900 que se escala a la pantalla, sin scroll. El atacante reconstruye un secreto byte a byte (víctima↔VRF↔atacante, ventana transitoria, fuga de `gather`, mapa Flush+Reload de 256 líneas y votación). Modo **paso a paso** (`→`) para explicar un ciclo, modo automático (`espacio`), interruptor de mitigación (`M`), secreto AES / PIN / palabra (`1` `2` `3`) y código del exploit (`C`). |
 | [`fonts/`](fonts/) | **Tipografías autoalojadas** (Mona Sans + IBM Plex Mono, las mismas de *xpaze.es*) en `woff2`. Sin dependencia de red ni de Google Fonts. |
 | [`vercel.json`](vercel.json) | Configuración de despliegue estático en Vercel (sin *build*). |
 
@@ -31,8 +31,10 @@ Carpeta de entrega para la **exposición en clase** sobre la vulnerabilidad de h
 
 ## Demo en vivo
 
-- **Sencilla (sin instalar nada):** abre **`simulador.html`**, elige el secreto, pulsa **Lanzar ataque**.
-  Enseña el interruptor **Mitigación (microcódigo)**: con él activado, el ataque solo obtiene ruido.
+- **Sencilla (sin instalar nada):** abre **`simulador.html`** y pulsa `F` (pantalla completa).
+  Pulsa `→` cinco veces para recorrer **un ciclo fase a fase** (flush → víctima → ventana → `gather` → reload),
+  luego `espacio` para lanzar el ataque completo. Pulsa `M` (**Mitigación**): con ella activada solo llega ruido
+  y la clave no converge. `C` abre el código real de cada fase.
 - **Con el laboratorio real (opcional, Linux):** desde la raíz del repo
   ```bash
   ./lab.sh build && ./lab.sh run downfall     # recupera 0xca

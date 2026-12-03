@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Simulador Downfall — Gather Data Sampling</title>
-<meta name="description" content="Simulador didáctico, visual y animado del ataque Downfall (Gather Data Sampling, CVE-2022-40982): robo de una clave AES byte a byte con ventana transitoria, fuga de gather y Flush+Reload. Estilo visual xpaze.es.">
+<meta name="theme-color" content="#05070c">
+<meta name="description" content="Simulador didáctico del ataque Downfall (Gather Data Sampling, CVE-2022-40982): robo de un secreto byte a byte con ventana transitoria, fuga de gather y Flush+Reload. Modo paso a paso para exposiciones.">
 <style>
-/* ===== Tipografía xpaze (autoalojada) ===== */
+/* ============ Tipografía (Mona Sans + IBM Plex Mono, autoalojadas) ============ */
 @font-face{font-family:"Mona Sans";font-style:normal;font-weight:300 900;font-stretch:75% 125%;font-display:swap;
   src:url(fonts/monasans-300-900-latin.woff2) format("woff2");
   unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -21,405 +22,424 @@
 @font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;
   src:url(fonts/ibmplexmono-500-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1EFF,U+2020,U+2113,U+2C60-2C7F,U+A720-A7FF}
 
+/* ============ Tema NICS (el mismo que presentacion.html) ============ */
 :root{
-  --paper:#f4f3ef; --paper2:#ebe9e3; --card:#fbfaf7; --ink:#141414; --ink2:#3a3936; --muted:#6e6c66;
-  --line:#1414141a; --line2:#1414142e;
-  --green:#44d742; --green-ink:#1c8a2c; --green-soft:#44d74224;
-  --amber:#d97706; --amber-soft:#d977061f;
-  --red:#e5484d; --red-ink:#c3363b; --red-soft:#e5484d1f;
-  --blue:#2563eb; --blue-soft:#2563eb12;
+  --paper:#0b0e16; --paper2:#161b28; --card:#10141e; --ink:#eef1f7; --ink2:#c1c8d6; --muted:#7d8699;
+  --line:#ffffff14; --line2:#ffffff26;
+  --violet:#b57bf5; --violet-ink:#c9a4f8; --violet-soft:#b57bf52a;
+  --green:#2dd4a0; --green-ink:#4fe0b2; --green-soft:#2dd4a028;
+  --amber:#f0a93a; --amber-soft:#f0a93a26;
+  --blue:#6ea8fe; --blue-soft:#6ea8fe24;
   --font:"Mona Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   --ease:cubic-bezier(.22,1,.36,1);
+  color-scheme:dark;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
-  --paper:#16130f; --paper2:#1d1a15; --card:#201c16; --ink:#f0ece4; --ink2:#cfc8bd; --muted:#9a9388;
-  --line:#ffffff17; --line2:#ffffff2e; --green-ink:#6fc98e; --red-ink:#ee8a5c; color-scheme:dark;
-}}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--paper);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased;
-  font-size:15px;line-height:1.5;min-height:100vh;overflow-x:hidden;
-  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
-  background-size:60px 60px}
-.wrap{max-width:1280px;margin:0 auto;padding:36px max(16px,4vw) 70px;display:flex;flex-direction:column;gap:20px}
-.mono{font-family:var(--mono);font-weight:500} .num{font-variant-numeric:tabular-nums}
-.red{color:var(--red-ink)} .green{color:var(--green-ink)} .muted{color:var(--muted)}
-a{color:var(--red-ink)}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:#05070c;color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased;overflow:hidden;font-size:16px;line-height:1.45}
+.mono{font-family:var(--mono);font-weight:500}
+.num{font-variant-numeric:tabular-nums}
+.v{color:var(--violet-ink)} .g{color:var(--green-ink)} .muted{color:var(--muted)}
+.kbd{font:500 .78em var(--mono);background:#ffffff14;border:1px solid var(--line2);border-radius:5px;padding:1px 6px;color:var(--ink);white-space:nowrap}
 
-/* ===== reveal al hacer scroll (como xpaze) ===== */
-.reveal{opacity:0;transform:translateY(30px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
-.reveal.in{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}}
+/* ============ Lienzo 1600×900 escalado (igual que la presentación) ============ */
+.deck{position:fixed;inset:0;background:radial-gradient(130% 120% at 72% -10%,#141a29,#070a11 60%);overflow:hidden}
+.stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform:translate(-50%,-50%) scale(var(--k,1));transform-origin:center;
+  background:var(--paper);overflow:hidden;border-radius:16px;box-shadow:0 60px 160px -50px #000e,0 0 0 1px #ffffff12}
+.stage::before{content:"";position:absolute;inset:0;pointer-events:none;background:
+  radial-gradient(circle at 94% 6%, transparent 0 128px, #b57bf514 128px 130px, transparent 131px),
+  radial-gradient(circle at 94% 6%, transparent 0 214px, #ffffff0f 214px 216px, transparent 217px),
+  radial-gradient(circle at 94% 6%, transparent 0 308px, #ffffff0b 308px 310px, transparent 311px),
+  radial-gradient(circle at 94% 6%, transparent 0 410px, #ffffff09 410px 412px, transparent 413px)}
+.progress{position:absolute;left:0;top:0;height:3px;width:0;background:linear-gradient(90deg,#9d6bf0,#c79cf7);transition:width .5s var(--ease);z-index:6}
+.progress.done{background:linear-gradient(90deg,#2dd4a0,#5fe3bb)}
 
-/* ===== header ===== */
-.kicker{display:inline-flex;align-items:center;gap:10px;font:500 14px/1 var(--mono);color:var(--ink2)}
-.kicker::before{content:"+";color:var(--green-ink);font-size:18px;font-weight:600}
-h1{font-family:var(--font);font-weight:780;font-stretch:85%;letter-spacing:-.04em;line-height:.9;
-  font-size:clamp(44px,7vw,84px);margin:14px 0 0;text-wrap:balance}
-h1 .ln{display:block;overflow:hidden;padding-bottom:.04em}
-h1 .ln>span{display:block;transform:translateY(112%);animation:lineUp .9s var(--ease) both}
-h1 .ln:nth-child(2)>span{animation-delay:.1s}
-@keyframes lineUp{to{transform:none}}
-h1 .g{color:var(--red-ink)}
-.sub{font-size:clamp(17px,2vw,21px);color:var(--ink2);max-width:62ch;margin-top:16px;line-height:1.5}
-.sub em{color:var(--ink);font-style:normal;font-weight:650}
-.topchips{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin-top:16px}
-.topchips li{border:1px solid var(--line2);background:#fbfaf7aa;border-radius:999px;padding:6px 13px;font:500 13px var(--mono);color:var(--ink2)}
+/* ============ Cabecera (chrome) ============ */
+.chrome{position:absolute;left:56px;right:56px;top:28px;height:42px;display:flex;align-items:center;gap:16px;z-index:5}
+.brand{display:inline-flex;align-items:center;gap:11px;font-weight:760;font-stretch:90%;font-size:21px;letter-spacing:-.02em;color:var(--ink);text-decoration:none}
+.brand .m{width:26px;height:26px;border-radius:7px;background:conic-gradient(from 210deg,#b57bf5,#6ea8fe,#2dd4a0,#b57bf5);
+  display:grid;place-items:center;color:#fff;font-size:14px}
+.chrome .sec{font:500 14px var(--mono);color:var(--muted)}
+.status{display:inline-flex;align-items:center;gap:8px;font:500 11.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink2);
+  border:1px solid var(--line2);background:#ffffff0a;border-radius:999px;padding:6px 13px 6px 11px;transition:.25s}
+.status i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.status[data-s=run]{color:var(--violet-ink);border-color:#b57bf566}
+.status[data-s=run] i{background:var(--violet);animation:pulse 1.4s var(--ease) infinite}
+.status[data-s=step]{color:var(--amber);border-color:#f0a93a66} .status[data-s=step] i{background:var(--amber)}
+.status[data-s=done]{color:var(--green-ink);border-color:#2dd4a066} .status[data-s=done] i{background:var(--green)}
+.chrome .links{margin-left:auto;display:flex;gap:8px}
+.chrome .links a{font:500 13px var(--mono);color:var(--ink2);text-decoration:none;border:1px solid var(--line2);background:#ffffff0a;border-radius:999px;padding:6px 13px;transition:.25s}
+.chrome .links a:hover{border-color:#b57bf566;color:var(--violet-ink)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 var(--violet-soft)}70%{box-shadow:0 0 0 7px #b57bf500}100%{box-shadow:0 0 0 0 #b57bf500}}
 
-/* ===== control bar ===== */
-.bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;background:var(--card);border:1px solid var(--line);
-  border-radius:18px;padding:14px 18px;position:sticky;top:12px;z-index:30;
-  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 20px 50px -40px #0006}
-.grp{display:flex;align-items:center;gap:9px}
-.grp label{font:500 12px var(--mono);color:var(--muted)}
-.seg{display:inline-flex;background:var(--paper2);border-radius:999px;padding:3px;gap:2px}
-.seg button{border:0;background:0;border-radius:999px;padding:7px 14px;font:600 13px var(--font);color:var(--ink2);cursor:pointer;transition:.2s}
-.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 2px 8px -3px #0004}
-input[type=range]{width:116px;accent-color:var(--red)}
-.btn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 22px;border-radius:999px;border:1px solid var(--ink);
-  background:var(--ink);color:var(--paper);font:600 15px var(--font);cursor:pointer;transition:transform .35s var(--ease),background .25s,opacity .2s}
-.btn:hover{transform:translateY(-2px)}
-.btn.green{background:var(--green);border-color:var(--green);color:#0b1a0b;box-shadow:0 10px 24px -12px #44d74288}
-.btn.green:hover{background:#3bc93a}
-.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line2)}
-.btn:disabled{opacity:.4;cursor:default;transform:none}
-.mit{margin-left:auto;display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;padding:8px 14px;background:var(--paper2);transition:.3s}
-.mit.on{border-color:#44d74255;background:var(--green-soft)}
-.mit .lamp{width:30px;height:30px;border-radius:50%;background:#efeee9;display:grid;place-items:center;transition:.3s;border:1px solid var(--line)}
-.mit .lamp span{width:13px;height:13px;border-radius:50%;background:var(--red);box-shadow:0 0 14px var(--red);transition:.3s;animation:lp 1.8s var(--ease) infinite}
-@keyframes lp{0%{box-shadow:0 0 0 0 var(--red-soft)}70%{box-shadow:0 0 0 7px #e5484d00}100%{box-shadow:0 0 0 0 #e5484d00}}
-.mit.on .lamp{background:#fff} .mit.on .lamp span{background:var(--green);box-shadow:0 0 14px var(--green);animation:none}
-.mit .txt{font:600 13px var(--font)} .mit .txt small{display:block;font:500 11px var(--mono);color:var(--muted)}
-.sw{position:relative;display:inline-flex;cursor:pointer}
-.sw input{position:absolute;opacity:0}
-.sw .tk{width:42px;height:24px;border-radius:999px;background:var(--line2);position:relative;transition:.25s}
-.sw .tk::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.25s;box-shadow:0 1px 3px #0005}
-.sw input:checked+.tk{background:var(--green)}
-.sw input:checked+.tk::after{transform:translateX(18px)}
+/* ============ Cuerpo: historia (izq.) + instrumentos (dcha.) ============ */
+.main{position:absolute;left:56px;right:56px;top:92px;bottom:122px;display:grid;grid-template-columns:432px 1fr;gap:24px}
 
-/* ===== mitigated banner ===== */
-.mbanner{display:none;align-items:center;gap:14px;background:var(--green-soft);border:1px solid #44d74255;border-radius:16px;padding:14px 18px;color:var(--green-ink);font-weight:600;animation:pop .4s var(--ease)}
-.mbanner.show{display:flex}
-@keyframes pop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+.story{display:flex;flex-direction:column;gap:14px;min-height:0}
+.kicker{display:inline-flex;align-items:center;gap:10px;font:500 13px/1 var(--mono);text-transform:uppercase;letter-spacing:.2em;color:var(--muted)}
+.kicker .n{color:var(--violet-ink);font-weight:600}
+.h2{font-weight:760;font-stretch:90%;letter-spacing:-.035em;line-height:.98;font-size:42px;text-wrap:balance}
+.say{font-size:18px;line-height:1.45;color:var(--ink2);min-height:78px;text-wrap:pretty}
+.say b{color:var(--ink);font-weight:650} .say b.g{color:var(--green-ink)}
+.loophd{display:flex;justify-content:space-between;font:500 11.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:2px}
+.loophd .v{letter-spacing:.06em}
+.phases{list-style:none;display:flex;flex-direction:column;gap:7px;margin-top:-4px}
+.phases li{display:grid;grid-template-columns:32px 1fr;gap:12px;align-items:start;padding:8px 14px;border:1px solid transparent;border-radius:14px;
+  transition:background .25s,border-color .25s,box-shadow .25s}
+.phases .pn{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:600 14px var(--mono);background:var(--paper2);color:var(--ink2);
+  border:1px solid var(--line2);transition:.25s}
+.phases b{display:block;font-weight:720;font-stretch:94%;font-size:21px;letter-spacing:-.015em;color:var(--ink2);line-height:1.25}
+.phases code{display:block;font:400 13.5px/1.5 var(--mono);color:var(--muted);white-space:pre;margin-top:2px}
+.phases p{display:none;font-size:15.5px;line-height:1.4;color:var(--ink2);margin-top:6px}
+/* en automático las fases cambian rápido: solo se resaltan, sin desplegar el texto (evita saltos) */
+.stage.running .phases li.on p{display:none}
+.phases li.on{background:var(--card);border-color:#b57bf566;box-shadow:0 0 0 1px #b57bf533,0 24px 50px -40px #b57bf588}
+.phases li.on .pn{background:var(--violet);border-color:var(--violet);color:#1c0a2b}
+.phases li.on b{color:var(--ink)}
+.phases li.on code{color:var(--violet-ink)}
+.phases li.on p{display:block}
+.phases li.mitig b{color:var(--green-ink)}
+.phases li.mitig.on{border-color:#2dd4a066;box-shadow:0 0 0 1px #2dd4a033,0 24px 50px -40px #2dd4a088}
+.phases li.mitig.on .pn{background:var(--green);border-color:var(--green);color:#062419}
+.phases li.mitig.on code{color:var(--green-ink);text-decoration:line-through;text-decoration-color:#2dd4a088}
+.honest{margin-top:auto;font:500 12px/1.45 var(--mono);color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+.honest b{color:var(--amber);font-weight:500}
 
-/* ===== ESCENARIO (víctima · VRF · atacante) ===== */
-.stage{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px 22px;overflow:hidden}
-.stage .sh{display:flex;align-items:center;gap:10px;font:500 13px var(--mono);color:var(--ink2)}
-.stage .sh .live{width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px var(--red-soft);animation:lp 1.6s var(--ease) infinite}
-.stage .sh .tag{margin-left:auto;font:500 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
-.core{display:grid;grid-template-columns:1fr auto 1.1fr auto 1fr;gap:0;align-items:stretch;margin-top:16px}
-@media (max-width:820px){.core{grid-template-columns:1fr;gap:12px}}
-.node{border:1px solid var(--line);border-radius:18px;padding:16px 18px;background:var(--paper);position:relative;z-index:2;transition:box-shadow .3s,border-color .3s}
-.node.vic{border-color:#2563eb33}.node.atk{border-color:#e5484d33}
-.node.live{box-shadow:0 0 0 2px var(--red-soft),0 20px 40px -30px #e5484d66}
-.node.vic.live{box-shadow:0 0 0 2px var(--blue-soft),0 20px 40px -30px #2563eb55}
-.node .nh{display:flex;align-items:center;gap:8px;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
-.node .nh .d{width:8px;height:8px;border-radius:50%;background:var(--muted)}
-.node.vic .nh .d{background:var(--blue)}.node.atk .nh .d{background:var(--red)}
-.node .nt{font-weight:720;font-stretch:92%;font-size:19px;letter-spacing:-.02em;margin-top:6px}
-.node .nx{color:var(--ink2);font-size:13px;margin-top:6px;line-height:1.4}
-/* conectores con partículas */
-.link{position:relative;align-self:center;height:3px;min-width:34px;background:var(--line2);border-radius:2px;margin:0 -2px;z-index:1}
-@media (max-width:820px){.link{display:none}}
+.right{display:grid;grid-template-columns:1.42fr 1fr;grid-template-rows:212px 250px 1fr;gap:16px;min-height:0;min-width:0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 18px;min-width:0;min-height:0;overflow:hidden;position:relative;transition:border-color .3s,box-shadow .3s}
+.ph{display:flex;align-items:center;gap:10px;font:500 13px var(--mono);color:var(--ink2);min-height:24px}
+.ph h3{font-family:var(--font);font-weight:720;font-stretch:92%;font-size:19px;letter-spacing:-.02em;line-height:1.2;color:var(--ink)}
+.ph .r{margin-left:auto;display:flex;align-items:center;gap:8px}
+.cap{font:500 12px var(--mono);color:var(--muted);margin-top:3px}
+
+/* ---- escenario: víctima · VRF · atacante ---- */
+.scene{grid-column:1 / -1}
+.live{width:9px;height:9px;border-radius:50%;background:var(--violet);box-shadow:0 0 0 4px var(--violet-soft);animation:pulse 1.6s var(--ease) infinite;flex:none}
+.tag{font:500 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.mtag{display:none;font:500 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--green-ink);background:var(--green-soft);
+  border:1px solid #2dd4a066;border-radius:999px;padding:3px 10px}
+.stage.mitigated .mtag{display:inline-flex}
+.core{display:grid;grid-template-columns:1fr 64px 1fr 64px 1fr;align-items:stretch;margin-top:12px;height:150px}
+.node{border:1px solid var(--line);border-radius:16px;padding:13px 16px;background:var(--paper);position:relative;z-index:2;min-width:0;
+  transition:box-shadow .3s,border-color .3s}
+.node .nh{display:flex;align-items:center;gap:8px;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);white-space:nowrap}
+.node .nh i{width:8px;height:8px;border-radius:50%;flex:none}
+.node.vic .nh i{background:var(--blue)} .node.bus .nh i{background:var(--amber)} .node.atk .nh i{background:var(--violet)}
+.node.vic{border-color:#6ea8fe33} .node.bus{border-color:#f0a93a33} .node.atk{border-color:#b57bf533}
+.node.vic.act{border-color:#6ea8fe99;box-shadow:0 0 0 3px #6ea8fe1f,0 20px 40px -30px #6ea8fe88}
+.node.bus.act{border-color:#f0a93a99;box-shadow:0 0 0 3px #f0a93a1f,0 20px 40px -30px #f0a93a88}
+.node.atk.act{border-color:#b57bf599;box-shadow:0 0 0 3px #b57bf51f,0 20px 40px -30px #b57bf588}
+.node .nt{font-weight:720;font-stretch:92%;font-size:21px;letter-spacing:-.02em;margin-top:6px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node .nx{font-size:13.5px;color:var(--ink2);margin-top:3px}
+.vrf{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin-top:9px}
+.vrf b{height:18px;border-radius:4px;background:var(--paper2);border:1px solid var(--line);display:grid;place-items:center;font:500 10.5px var(--mono);color:var(--muted);transition:.25s}
+.vrf b.used{background:#6ea8fe14;border-color:#6ea8fe33;color:#8fb8f7}
+.vrf b.now{background:#6ea8fe33;border-color:var(--blue);color:#e3ecff;box-shadow:0 0 0 2px #6ea8fe33}
+.reg{display:flex;align-items:baseline;gap:9px;margin-top:9px;font:500 12.5px var(--mono);color:var(--muted);white-space:nowrap}
+.reg b{font:600 26px/1 var(--mono);color:var(--blue);letter-spacing:.02em}
+.reg b.flash{animation:regf .7s var(--ease)}
+@keyframes regf{0%{color:#fff;text-shadow:0 0 18px var(--blue)}100%{text-shadow:none}}
+.wl{display:flex;justify-content:space-between;font:500 10.5px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-top:10px}
+.wtrack{height:10px;border-radius:6px;background:var(--paper2);margin-top:6px;overflow:hidden;position:relative;border:1px solid var(--line)}
+.wtrack i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:6px;background:linear-gradient(90deg,var(--amber),var(--violet))}
+.wtrack i.anim{transition:width .9s var(--ease)}
+.gpill{margin-top:10px;display:inline-flex;align-items:center;gap:7px;font:500 12.5px var(--mono);color:var(--violet-ink);background:var(--violet-soft);
+  border:1px solid #b57bf544;border-radius:999px;padding:4px 11px;opacity:.35;transition:opacity .2s,box-shadow .2s}
+.gpill.fire{opacity:1;box-shadow:0 0 0 4px var(--violet-soft)}
+.stage.mitigated .gpill{color:var(--green-ink);background:var(--green-soft);border-color:#2dd4a055}
+.stage.mitigated .gpill.fire{box-shadow:0 0 0 4px var(--green-soft)}
+.bigbyte{font-weight:780;font-stretch:84%;letter-spacing:-.04em;line-height:.85;font-size:68px;color:var(--violet-ink);margin-top:12px;font-variant-numeric:tabular-nums;transition:color .15s}
+.bigbyte.noise{color:#3d4760}
+.leakmeta{font:500 12.5px var(--mono);color:var(--muted);margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.link{position:relative;align-self:center;height:3px;background:var(--line2);border-radius:2px;margin:0 -2px;z-index:1}
 .link .pk{position:absolute;top:50%;left:0;width:9px;height:9px;border-radius:50%;transform:translate(-50%,-50%);opacity:0}
 .link.v .pk{background:var(--blue);box-shadow:0 0 10px var(--blue)}
-.link.a .pk{background:var(--red);box-shadow:0 0 10px var(--red)}
+.link.a .pk{background:var(--violet);box-shadow:0 0 10px var(--violet)}
 .link.on .pk{animation:part 1s linear infinite}
 .link.on .pk:nth-child(2){animation-delay:.33s}.link.on .pk:nth-child(3){animation-delay:.66s}
 @keyframes part{0%{left:0;opacity:0}12%{opacity:1}88%{opacity:1}100%{left:100%;opacity:0}}
-/* víctima VRF cells */
-.vrf{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:12px}
-.vrf b{aspect-ratio:1;border-radius:5px;background:var(--paper2);border:1px solid var(--line);display:grid;place-items:center;font:500 11px var(--mono);color:var(--muted);transition:.25s}
-.vrf b.hot{background:var(--blue-soft);border-color:#2563eb55;color:var(--blue)}
-.vrf b.leak{background:var(--red-soft);border-color:#e5484d66;color:var(--red-ink);box-shadow:0 0 0 2px var(--red-soft)}
-/* atacante big byte */
-.bigbyte{font-family:var(--font);font-weight:780;font-stretch:84%;letter-spacing:-.04em;line-height:.85;
-  font-size:clamp(56px,8vw,88px);color:var(--red-ink);margin-top:10px;transition:color .2s}
-.bigbyte.noise{color:var(--muted)}
-.leakmeta{font:500 12px var(--mono);color:var(--muted);margin-top:4px}
-/* VRF centro: ventana */
-.winwrap{margin-top:12px}
-.wl{display:flex;justify-content:space-between;font:500 11px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-.wtrack{height:12px;border-radius:7px;background:var(--paper2);margin-top:8px;overflow:hidden;position:relative;border:1px solid var(--line)}
-.wtrack i{position:absolute;inset:0;width:0;border-radius:7px;background:linear-gradient(90deg,var(--amber),var(--red))}
-.gpill{margin-top:12px;display:inline-flex;align-items:center;gap:8px;font:500 13px var(--mono);color:var(--red-ink);
-  background:var(--red-soft);border:1px solid #e5484d44;border-radius:999px;padding:6px 12px;opacity:.3;transition:.2s}
-.gpill.fire{opacity:1;box-shadow:0 0 0 4px var(--red-soft)}
+.link .cut{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:32px;height:32px;border-radius:50%;background:var(--paper);
+  border:1px solid #2dd4a088;color:var(--green-ink);font-size:16px;place-items:center;z-index:3}
+.stage.mitigated .link.a{background:repeating-linear-gradient(90deg,#2dd4a066 0 6px,transparent 6px 11px)}
+.stage.mitigated .link.a .cut{display:grid}
+.stage.mitigated .link.a .pk{display:none}
 
-/* ===== NARRADOR ===== */
-.narr{display:flex;gap:18px;align-items:center;background:#17150f;color:#efe9dd;border-radius:20px;padding:20px 24px;
-  border:1px solid #ffffff14;box-shadow:0 26px 60px -40px #0009;min-height:92px}
-.narr .no{flex:none;width:54px;height:54px;border-radius:14px;display:grid;place-items:center;font-family:var(--font);
-  font-weight:780;font-size:26px;background:#e5484d22;color:#ffb089;transition:.3s}
-.narr.ok .no{background:#44d74222;color:#8fe08c}
-.narr .tx b{display:block;font-family:var(--font);font-weight:720;font-stretch:92%;font-size:21px;letter-spacing:-.02em}
-.narr .tx span{display:block;color:#b9b3a7;font-size:15px;line-height:1.45;margin-top:3px}
-.narr.ok .tx b{color:#8fe08c}
+/* ---- Flush+Reload ---- */
+.heat{display:grid;grid-template-columns:repeat(32,1fr);gap:3px;margin-top:12px}
+.heat i{aspect-ratio:1;border-radius:3px;background:#131a28;transition:background .15s,box-shadow .15s}
+.heat i.miss{background:#252e43}
+.heat i.hit{background:var(--green);box-shadow:0 0 10px var(--green);transition:none}
+.heat i.sec{background:var(--green);box-shadow:0 0 0 2px #2dd4a066,0 0 16px var(--green);position:relative;z-index:2;transform:scale(1.18)}
+.leg{display:flex;gap:16px;flex-wrap:wrap;font:500 12px var(--mono);color:var(--ink2);margin-top:11px}
+.leg span{display:inline-flex;align-items:center;gap:7px}
+.leg .s{width:11px;height:11px;border-radius:3px}
 
-/* ===== instruments ===== */
-.row2{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;align-items:stretch}
-@media (max-width:820px){.row2{grid-template-columns:1fr}}
-.block{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 20px}
-.block h3{font-weight:720;font-stretch:92%;font-size:18px;letter-spacing:-.02em}
-.block .cap{font:500 12px var(--mono);color:var(--muted);margin-top:4px}
-.heat{display:grid;grid-template-columns:repeat(32,1fr);gap:3px;margin-top:14px}
-.heat i{aspect-ratio:1;border-radius:2px;background:var(--paper2);transition:background .18s,box-shadow .18s,transform .18s}
-.heat i.miss{background:#ded9d0}
-.heat i.hit{background:var(--green);box-shadow:0 0 10px var(--green)}
-.heat i.sec{background:var(--green);box-shadow:0 0 0 2px var(--green-soft),0 0 14px var(--green);transform:scale(1.08);z-index:2}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .heat i{background:#2a2620}:root:not([data-theme=light]) .heat i.miss{background:#39342b}}
-.heatleg{display:flex;gap:16px;flex-wrap:wrap;font:500 12px var(--mono);color:var(--ink2);margin-top:12px}
-.heatleg span{display:inline-flex;align-items:center;gap:7px}
-.heatleg .s{width:11px;height:11px;border-radius:3px}
-
-/* votación: candidato grande (patrón "108 ppm" de xpaze) */
-.lead{display:flex;align-items:center;gap:16px;margin-top:14px}
-.lead .big{font-family:var(--font);font-weight:780;font-stretch:84%;letter-spacing:-.04em;font-size:58px;line-height:.85;color:var(--ink);min-width:3ch}
-.lead .big.noise{color:var(--muted)}
-.badge{display:inline-flex;align-items:center;gap:7px;font:600 13px var(--font);padding:6px 13px;border-radius:999px}
-.badge.ok{background:var(--green-soft);color:var(--green-ink)} .badge.no{background:var(--red-soft);color:var(--red-ink)}
-.lead .say{font-size:14px;color:var(--ink2);line-height:1.4}
-.votes{display:flex;flex-direction:column;gap:6px;margin-top:14px}
-.vrow{display:grid;grid-template-columns:50px 1fr 48px;align-items:center;gap:10px;font-size:13px}
-.vrow .lbl{font-family:var(--mono);font-weight:500}
-.vrow .track{height:16px;border-radius:6px;background:var(--paper2);overflow:hidden;border:1px solid var(--line)}
-.vrow .track i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#c9c5bc,#b7b3aa);transition:width .25s var(--ease)}
-.vrow.win .track i{background:linear-gradient(90deg,#55d35c,var(--green))}
+/* ---- votación ---- */
+.badge{display:inline-flex;align-items:center;gap:6px;font:600 12.5px var(--font);padding:4px 11px;border-radius:999px;white-space:nowrap;
+  background:#ffffff0a;color:var(--muted);border:1px solid var(--line2)}
+.badge.ok{background:var(--green-soft);color:var(--green-ink);border-color:#2dd4a055}
+.badge.warn{background:var(--amber-soft);color:var(--amber);border-color:#f0a93a55}
+.lead{display:flex;align-items:center;gap:16px;margin-top:10px}
+.lead .big{font-weight:780;font-stretch:84%;letter-spacing:-.04em;font-size:56px;line-height:.85;color:var(--ink);min-width:3.1ch;font-variant-numeric:tabular-nums}
+.lead .big.noise{color:#3d4760}
+.lead .say2{font-size:14px;color:var(--ink2);line-height:1.4}
+.votes{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.vrow{display:grid;grid-template-columns:46px 1fr 48px;align-items:center;gap:10px}
+.vrow .lbl{font:500 13px var(--mono);color:var(--ink2)}
+.vrow .track{height:16px;border-radius:5px;background:var(--paper2);overflow:hidden;border:1px solid var(--line)}
+.vrow .track i{display:block;height:100%;width:0;border-radius:5px;background:#36415c;transition:width .2s var(--ease)}
+.vrow.win .track i{background:linear-gradient(90deg,#2dd4a0,#5fe3bb)}
 .vrow.win .lbl{color:var(--green-ink)}
-.vrow .cnt{font-family:var(--mono);text-align:right;color:var(--muted);font-size:12px}
+.vrow .cnt{font:500 12px var(--mono);text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
 
-/* ===== key + terminal ===== */
-.row3{display:grid;grid-template-columns:1fr 1.1fr;gap:16px;align-items:stretch}
-@media (max-width:820px){.row3{grid-template-columns:1fr}}
-.keyhdr{display:flex;justify-content:space-between;align-items:baseline}
-.kgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:7px;margin-top:14px}
-.kgrid b{aspect-ratio:1.1;border-radius:8px;background:var(--paper2);border:1px solid var(--line);display:grid;place-items:center;
-  font:600 16px var(--mono);color:var(--muted);transition:transform .25s var(--ease),background .25s,border-color .25s,color .25s}
-.kgrid b.known{background:var(--green-soft);border-color:#44d74255;color:var(--green-ink)}
-.kgrid b.cur{border-color:var(--red);color:var(--red-ink);box-shadow:0 0 0 3px var(--red-soft)}
+/* ---- secreto reconstruido ---- */
+.panel.key.done{border-color:#2dd4a066;box-shadow:0 0 0 1px #2dd4a033,0 30px 60px -45px #2dd4a088}
+.kcount{font:500 14px var(--mono);color:var(--violet-ink)}
+.panel.key.done .kcount{color:var(--green-ink)}
+.kgrid{display:grid;gap:5px;margin-top:10px}
+.kgrid b{height:52px;border-radius:9px;background:var(--paper2);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  font:600 16px var(--mono);color:var(--muted);transition:background .25s,border-color .25s,color .25s;min-width:0}
+.kgrid.txt b{font:700 23px/1 var(--mono)}
+.kgrid b small{font:500 10.5px var(--mono);opacity:.75}
+.kgrid b.known{background:var(--green-soft);border-color:#2dd4a066;color:var(--green-ink)}
+.kgrid b.cur{border-color:var(--violet);color:var(--violet-ink);box-shadow:0 0 0 3px var(--violet-soft)}
 .kgrid b.flash{animation:flash .5s var(--ease)}
-@keyframes flash{0%{transform:scale(1.25);background:var(--green);color:#0b1a0b}100%{transform:none}}
-.reveal2{margin-top:14px;font:500 12px var(--mono);color:var(--muted)}
-.reveal2 b{color:var(--ink2);letter-spacing:.06em}
-.term{background:#111513;border:1px solid #ffffff14;border-radius:16px;padding:14px 16px;min-height:230px;max-height:300px;overflow:hidden;display:flex;flex-direction:column}
-.term .tb{display:flex;align-items:center;gap:7px;font:500 12px var(--mono);color:#7c8a82;margin-bottom:8px}
-.term .tb i{width:10px;height:10px;border-radius:50%}
-.term .tb i:nth-child(1){background:#e5484d}.term .tb i:nth-child(2){background:#d9a441}.term .tb i:nth-child(3){background:#44d742}
-.feed{font:400 13px/1.55 var(--mono);color:#86d293;white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;flex:1}
-.feed .d{color:#7c8a82}.feed .r{color:#e7e2d7}.feed .b{color:#ffb089}.feed .g{color:#86d293}.feed .y{color:#e6c86e}
+@keyframes flash{0%{transform:scale(1.2);background:var(--green);color:#062419}100%{transform:none}}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:12px}
+.stats>div{background:var(--card);padding:7px 12px}
+.stats small{display:block;font:500 10.5px var(--mono);color:var(--muted)}
+.stats b{font-weight:760;font-stretch:88%;font-size:21px;letter-spacing:-.02em;line-height:1.15;font-variant-numeric:tabular-nums}
+.stats em{font-style:normal;color:var(--muted);font-size:12px;margin-left:3px;font-weight:500}
 
-/* stats */
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden}
-@media (max-width:620px){.stats{grid-template-columns:repeat(2,1fr)}}
-.stats>div{background:var(--card);padding:14px 16px}
-.stats small{display:block;font:500 11px var(--mono);color:var(--muted);margin-bottom:6px}
-.stats b{font-family:var(--font);font-weight:760;font-stretch:88%;font-size:30px;letter-spacing:-.02em;line-height:1}
-.stats em{font-style:normal;color:var(--muted);font-size:13px;margin-left:3px}
+/* ---- terminal ---- */
+.panel.term{background:#0c1220;border-color:#ffffff14;padding:12px 16px;display:flex;flex-direction:column}
+.term .tb{display:flex;align-items:center;gap:7px;font:500 12px var(--mono);color:var(--muted);margin-bottom:8px;white-space:nowrap}
+.term .tb i{width:10px;height:10px;border-radius:50%;flex:none}
+.term .tb i:nth-child(1){background:#b57bf5}.term .tb i:nth-child(2){background:#f0a93a}.term .tb i:nth-child(3){background:#2dd4a0}
+.feed{font:400 13.5px/1.55 var(--mono);color:var(--green-ink);overflow:hidden;flex:1;display:flex;flex-direction:column;justify-content:flex-end;min-height:0}
+.feed div{white-space:pre-wrap;overflow-wrap:anywhere}
+.feed .d{color:var(--muted)} .feed .r{color:#dfe5f1} .feed .b{color:var(--violet-ink)} .feed .y{color:var(--amber)} .feed .gg{color:var(--green-ink)}
 
-/* cómo funciona + honesty */
-.row4{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
-@media (max-width:760px){.row4{grid-template-columns:1fr}}
-.steps{list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:12px;margin-top:14px}
-.steps li{counter-increment:s;position:relative;padding-left:42px;font-size:15px;color:var(--ink2);line-height:1.4}
-.steps li::before{content:counter(s);position:absolute;left:0;top:-2px;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;font:600 13px var(--mono)}
-.steps li b{color:var(--ink);font-weight:700}
-.note{background:var(--amber-soft);border:1px solid #d9770644;border-left:3px solid var(--amber);border-radius:14px;padding:16px 18px;font-size:14px;color:var(--ink2);line-height:1.5}
-.note b{color:var(--ink)}
-.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center;border-top:1px solid var(--line);padding-top:18px;font:500 13px var(--mono);color:var(--muted)}
-.foot a{text-decoration:none}
-.backlinks{display:flex;gap:10px;flex-wrap:wrap}
-.backlinks a{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line2);border-radius:999px;padding:7px 14px;text-decoration:none;color:var(--ink2);transition:.25s}
-.backlinks a:hover{border-color:var(--red);color:var(--red-ink);transform:translateY(-2px)}
+/* ============ Barra de control ============ */
+.ctrl{position:absolute;left:56px;right:56px;bottom:32px;height:66px;display:flex;align-items:center;gap:12px;padding:0 12px 0 16px;
+  background:var(--card);border:1px solid var(--line2);border-radius:18px;z-index:5}
+.grp{display:flex;align-items:center;gap:9px}
+.grp>label,.grp>span.l{font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.seg{display:inline-flex;background:var(--paper2);border-radius:999px;padding:3px;gap:2px;border:1px solid var(--line)}
+.seg button{border:0;background:0;border-radius:999px;padding:7px 13px;font:600 13.5px var(--font);color:var(--ink2);cursor:pointer;transition:.2s;white-space:nowrap}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{background:#ffffff17;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
+input[type=range]{width:96px;accent-color:var(--violet)}
+.sep{width:1px;height:34px;background:var(--line2);flex:none}
+.btn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line2);background:#ffffff0a;color:var(--ink);
+  font:600 14.5px var(--font);cursor:pointer;transition:transform .3s var(--ease),background .2s,border-color .2s;white-space:nowrap}
+.btn:hover{transform:translateY(-2px);border-color:var(--ink2)}
+.btn .k{font:500 10.5px var(--mono);opacity:.75;border:1px solid currentColor;border-radius:4px;padding:0 5px;line-height:16px}
+.btn.go{background:var(--green);border-color:var(--green);color:#062419;box-shadow:0 10px 24px -12px #2dd4a088;min-width:196px;justify-content:center}
+.btn.go:hover{background:#5fe3bb;border-color:#5fe3bb}
+.btn.go .k{opacity:.9}
+.btn.go.pause{background:var(--violet);border-color:var(--violet);color:#1c0a2b;box-shadow:0 10px 24px -12px #b57bf588}
+.btn.go.pause:hover{background:#c79cf7}
+.btn:disabled{opacity:.4;cursor:default;transform:none}
+.mit{margin-left:auto;display:flex;align-items:center;gap:12px;border:1px solid var(--line2);border-radius:14px;padding:7px 12px;background:var(--paper2);
+  cursor:pointer;transition:.3s;user-select:none}
+.mit.on{border-color:#2dd4a066;background:var(--green-soft)}
+.mit .lamp{width:28px;height:28px;border-radius:50%;background:#0b0e16;display:grid;place-items:center;border:1px solid var(--line2)}
+.mit .lamp span{width:12px;height:12px;border-radius:50%;background:var(--violet);box-shadow:0 0 12px var(--violet)}
+.mit.on .lamp span{background:var(--green);box-shadow:0 0 12px var(--green)}
+.mit .txt{font:650 14px/1.2 var(--font);white-space:nowrap} .mit .txt small{display:block;font:500 11px var(--mono);color:var(--muted)}
+.sw{position:relative;display:inline-flex}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw .tk{width:42px;height:24px;border-radius:999px;background:#ffffff26;position:relative;transition:.25s}
+.sw .tk::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.25s;box-shadow:0 1px 3px #0005}
+.sw input:checked+.tk{background:var(--green)}
+.sw input:checked+.tk::after{transform:translateX(18px)}
+.sw input:focus-visible+.tk{outline:2px solid var(--violet);outline-offset:2px}
+.mit .k{font:500 10.5px var(--mono);color:var(--muted);border:1px solid var(--line2);border-radius:4px;padding:0 5px;line-height:16px}
 
-/* ===== código + flujo (desplegable) ===== */
-.codeflow{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px 22px}
-.codeflow h3{font-weight:720;font-stretch:92%;font-size:20px;letter-spacing:-.02em}
-.codeflow .cap{font:500 12px var(--mono);color:var(--muted);margin-top:4px}
-.flowstrip{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:18px 0 6px}
-.flowstrip .st{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);border-radius:999px;padding:7px 13px;font:500 13px var(--mono);color:var(--ink2);background:var(--paper2)}
-.flowstrip .st b{width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-size:11px}
-.flowstrip .st.hot{border-color:#e5484d55;color:var(--red-ink);background:var(--red-soft)} .flowstrip .st.hot b{background:var(--red)}
-.flowstrip .ar{color:var(--muted)}
-.acc{margin-top:12px;display:flex;flex-direction:column;gap:10px}
-details.cc{background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:border-color .2s}
-details.cc[open]{border-color:var(--line2)}
-details.cc>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px 16px;font-weight:650;font-size:15px}
-details.cc>summary::-webkit-details-marker{display:none}
-details.cc>summary .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;font:600 12px var(--mono)}
-details.cc>summary .sub{color:var(--muted);font:500 12px var(--mono);font-weight:500}
-details.cc>summary .ar{margin-left:auto;color:var(--muted);transition:transform .25s var(--ease)}
-details.cc[open]>summary .ar{transform:rotate(90deg)}
-details.cc .body{padding:0 16px 16px}
-.filetab{display:inline-flex;align-items:center;gap:8px;font:500 12px var(--mono);color:var(--muted);margin:2px 0 10px}
-.filetab::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--red)}
-.code{background:#14120f;color:#e7e2d7;border-radius:12px;padding:18px 20px;font:400 13.5px/1.62 var(--mono);overflow:auto;border:1px solid #ffffff14;white-space:pre}
-.code .cm{color:#8f8a7d;font-style:italic}.code .kw{color:#ffb089;font-weight:500}.code .fn{color:#86d9d4}.code .nu{color:#e6c86e}.code .st{color:#8fd79b}.code .rg{color:#d9a7e6}.code .hl{background:#e5484d24;display:inline-block;width:100%;box-shadow:inset 3px 0 0 var(--red);border-radius:2px}
-.codecap{font:500 13px var(--mono);color:var(--ink2);margin-top:10px;line-height:1.5}
+/* ============ Código completo (capa C) ============ */
+.codeov{position:absolute;left:56px;right:56px;top:92px;bottom:122px;z-index:8;background:var(--paper);border:1px solid var(--line2);border-radius:20px;
+  padding:22px 28px;display:none;flex-direction:column;gap:16px;box-shadow:0 40px 100px -30px #000}
+.codeov.show{display:flex;animation:pop .3s var(--ease)}
+.stage.codeon .main{visibility:hidden}
+@keyframes pop{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
+.codeov .hd{display:flex;align-items:center;gap:18px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);background:#ffffff0a;color:var(--ink2);border-radius:999px;padding:7px 14px;
+  font:500 13.5px var(--mono);cursor:pointer;transition:.2s}
+.tabs button b{width:20px;height:20px;border-radius:50%;background:var(--paper2);display:grid;place-items:center;font-size:11px;color:var(--ink2)}
+.tabs button[aria-selected=true]{background:var(--violet-soft);border-color:#b57bf566;color:var(--violet-ink)}
+.tabs button[aria-selected=true] b{background:var(--violet);color:#1c0a2b}
+.codeov .x{margin-left:auto}
+.cpane{display:none;flex-direction:column;gap:12px;min-height:0}
+.cpane.show{display:flex}
+.cpane h4{font-weight:740;font-stretch:90%;font-size:30px;letter-spacing:-.025em;line-height:1.05}
+.filetab{display:inline-flex;align-items:center;gap:9px;font:500 13px var(--mono);color:var(--muted)}
+.filetab::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--violet)}
+.code{background:#0c1220;color:#dfe5f1;border-radius:16px;padding:22px 26px;font:400 18px/1.62 var(--mono);border:1px solid #ffffff14;white-space:pre;overflow:hidden;
+  box-shadow:0 36px 70px -40px #000a}
+.code .cm{color:#6b7689;font-style:italic}.code .kw{color:#c9a4f8}.code .fn{color:#7fd4c8}.code .nu{color:#cf9bf5}.code .st{color:#7ee0a0}.code .rg{color:#e0a7ec}
+.code .hl{background:#b57bf52a;display:inline-block;width:100%;box-shadow:inset 3px 0 0 var(--violet);border-radius:2px}
+.codecap{font:500 15px/1.55 var(--mono);color:var(--ink2);max-width:110ch}
 .codecap b{color:var(--ink)}
+.src{font:500 12.5px/1.4 var(--mono);color:var(--muted);margin-top:auto;border-top:1px solid var(--line);padding-top:10px}
+.src b{color:var(--ink2);font-weight:500}
+
+/* ============ ayuda flotante ============ */
+.hint{position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:20;font:500 11.5px var(--mono);color:#b9c0cf;background:#000b;
+  padding:4px 13px;border-radius:999px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:opacity .5s;white-space:nowrap}
+.hint .kbd{background:#ffffff1f;border-color:#ffffff2e;color:#e8ecf5}
+
+@media (prefers-reduced-motion:reduce){
+  .live,.status i,.link.on .pk{animation:none!important}
+  .wtrack i.anim,.progress{transition:none}
+}
+
+/* ============ Pantallas estrechas (móvil): se apila en columna ============ */
+html.flow body{overflow:auto}
+html.flow .deck{position:static;background:none;overflow:visible}
+html.flow .stage{position:relative;left:auto;top:auto;width:auto;height:auto;transform:none;border-radius:0;box-shadow:none;padding:18px 16px 40px;
+  display:flex;flex-direction:column;gap:16px;overflow:visible}
+html.flow .chrome,html.flow .main,html.flow .ctrl,html.flow .codeov{position:static;height:auto}
+html.flow .chrome{flex-wrap:wrap;order:0}
+html.flow .chrome .links{margin-left:0}
+html.flow .ctrl{order:1;flex-wrap:wrap;padding:12px;gap:10px}
+html.flow .main{order:2;display:flex;flex-direction:column;gap:16px}
+html.flow .codeov{order:3}
+html.flow .right{display:flex;flex-direction:column;gap:14px}
+html.flow .core{grid-template-columns:1fr;height:auto;gap:10px}
+html.flow .link{display:none}
+html.flow .heat{grid-template-columns:repeat(16,1fr)}
+html.flow .mit{margin-left:0}
+html.flow .btn .k,html.flow .mit .k,html.flow .hint{display:none}
+html.flow .code{font-size:13px;overflow:auto}
+html.flow .h2{font-size:34px}
+html.flow .panel.term{min-height:200px}
+html.flow .kgrid{grid-template-columns:repeat(8,1fr)!important}
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="deck">
+  <div class="stage" id="stage">
+    <div class="progress" id="progress"></div>
 
-  <header>
-    <div class="kicker">Simulador didáctico · Gather Data Sampling</div>
-    <h1><span class="ln"><span>Roba una clave AES,</span></span><span class="ln"><span class="g">byte a byte.</span></span></h1>
-    <p class="sub">Observa el ataque <em>Downfall</em> (CVE-2022-40982) paso a paso: la víctima cifra y deja su secreto
-    en los registros vectoriales; el atacante abre una <em>ventana transitoria</em>, <span class="mono">gather</span> le
-    filtra el valor residual y lo lee por tiempos. Pulsa <em>Lanzar</em> — y enciende la mitigación para ver cómo todo se queda en ruido.</p>
-    <ul class="topchips">
-      <li>CVE-2022-40982</li><li>Gather Data Sampling</li><li>Flush+Reload</li><li>muestrear · votar · reconstruir</li>
-    </ul>
-  </header>
+    <!-- CABECERA -->
+    <div class="chrome">
+      <a class="brand" href="index.html"><span class="m">◢</span>Downfall</a>
+      <span class="sec">Simulador · Gather Data Sampling</span>
+      <span class="status" id="status" data-s="idle"><i></i><span id="statusT">listo</span></span>
+      <nav class="links"><a href="presentacion.html">▣ Presentación</a><a href="index.html">↖ Portada</a></nav>
+    </div>
 
-  <!-- CONTROLES -->
-  <div class="bar">
-    <div class="grp">
-      <label>Secreto</label>
-      <div class="seg" id="secSeg">
-        <button data-sec="aes" aria-pressed="true">Clave AES-128</button>
-        <button data-sec="pin">PIN</button>
-        <button data-sec="word">Palabra</button>
+    <div class="main">
+      <!-- IZQUIERDA: la historia del ataque -->
+      <section class="story">
+        <div class="kicker"><span class="n">GDS</span> CVE-2022-40982 · demo en vivo</div>
+        <h1 class="h2" id="title">Roba una clave AES, <span class="v">byte a byte.</span></h1>
+        <p class="say" id="say"></p>
+        <div class="loophd"><span>Un ciclo de muestreo</span><span class="v">↻ miles de veces por byte</span></div>
+        <ol class="phases" id="phases">
+          <li><span class="pn">1</span><div><b>Flush</b><code>tt_flush(&amp;fr[i&lt;&lt;12]);  // ×256</code>
+            <p>Vacía las 256 líneas de caché del buffer de sondeo: el canal queda en blanco.</p></div></li>
+          <li><span class="pn">2</span><div><b>La víctima usa su secreto</b><code>vmovdqu ymm1, [secreto] ; víctima</code>
+            <p id="p1d">openssl cifra: su clave pasa por los registros vectoriales (VRF) compartidos.</p></div></li>
+          <li><span class="pn">3</span><div><b>Ventana transitoria</b><code>mov  (%0),%0   ; carga que falla</code>
+            <p>Una carga inválida falla y la CPU sigue especulando: se abre una ventana fugaz.</p></div></li>
+          <li id="p3"><span class="pn">4</span><div><b id="p3t">gather filtra el residual</b><code>vpgatherdd ymm0,(%1,ymm1),ymm2</code>
+            <p id="p3d">vpgatherdd reenvía un valor residual del VRF —el dato de la víctima— en vez del correcto.</p></div></li>
+          <li><span class="pn">5</span><div><b>Reload y voto</b><code>votos[reload(fr)]++;</code>
+            <p>La única línea de caché rápida delata el byte: se anota un voto en el histograma.</p></div></li>
+        </ol>
+        <p class="honest"><b>Simulación didáctica:</b> el residual se modela por software.</p>
+      </section>
+
+      <!-- DERECHA: instrumentos -->
+      <div class="right">
+        <section class="panel scene">
+          <div class="ph"><span class="live"></span>El ataque, en directo · núcleo físico compartido
+            <span class="r"><span class="mtag">✓ mitigación activa</span><span class="tag">simulada</span></span></div>
+          <div class="core">
+            <div class="node vic" id="pVic">
+              <div class="nh"><i></i>Víctima · hilo hermano</div>
+              <div class="nt" id="vicT">openssl cifra con AES</div>
+              <div class="nx">No usa <span class="mono">gather</span> ni coopera.</div>
+              <div class="vrf" id="vrf" aria-hidden="true"></div>
+            </div>
+            <div class="link v" id="linkV"><span class="pk"></span><span class="pk"></span><span class="pk"></span></div>
+            <div class="node bus" id="pBus">
+              <div class="nh"><i></i>VRF · buffers SIMD compartidos</div>
+              <div class="reg"><span>ymm1 =</span><b id="regVal">··</b><span>← víctima</span></div>
+              <div class="wl"><span>Ventana transitoria</span><span id="winPct" class="num">0%</span></div>
+              <div class="wtrack"><i id="winBar"></i></div>
+              <div class="gpill" id="gpill"><span id="gpillT">vpgatherdd → ymm2</span></div>
+            </div>
+            <div class="link a" id="linkA"><span class="pk"></span><span class="pk"></span><span class="pk"></span><span class="cut" title="gather serializado">✂</span></div>
+            <div class="node atk" id="pAtk">
+              <div class="nh"><i></i>Atacante · ./downfall</div>
+              <div class="bigbyte noise" id="leakVal">··</div>
+              <div class="leakmeta" id="leakMeta">a la espera de una muestra…</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="ph"><h3>Flush + Reload · 256 líneas de caché</h3></div>
+          <div class="cap">cada muestra deja una sola línea rápida (hit); la que más brilla es el byte</div>
+          <div class="heat" id="heat" aria-hidden="true"></div>
+          <div class="leg">
+            <span><i class="s" style="background:#252e43"></i> miss ≈ 300 ciclos</span>
+            <span><i class="s" style="background:var(--green)"></i> hit ≈ 80 ciclos</span>
+            <span class="muted">una casilla por valor (0x00 … 0xff)</span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="ph"><h3>Votación · <span id="posLbl" class="v">byte #1</span></h3><span class="r"><span class="badge" id="leadBadge">a la espera</span></span></div>
+          <div class="lead">
+            <span class="big noise" id="leadBig">0x··</span>
+            <span class="say2" id="leadSay">lanza el ataque para ver la votación</span>
+          </div>
+          <div class="votes" id="votes"></div>
+        </section>
+
+        <section class="panel key" id="keyPanel">
+          <div class="ph"><h3>Secreto reconstruido</h3><span class="r"><span class="badge ok" id="keyBadge" hidden></span><span class="kcount" id="kstat">0 / 16</span></span></div>
+          <div class="kgrid" id="kgrid" aria-hidden="true"></div>
+          <div class="stats">
+            <div><small>Muestras</small><b id="sSamp">0</b></div>
+            <div><small>Muestras / s</small><b id="sRate">0</b></div>
+            <div><small>Tiempo</small><b id="sTime">0,0<em>s</em></b></div>
+            <div><small>Muestras / byte</small><b id="sAvg">—</b></div>
+          </div>
+        </section>
+
+        <section class="panel term">
+          <div class="tb"><i></i><i></i><i></i>&nbsp;atacante@gds:~ · ./downfall --target víctima</div>
+          <div class="feed" id="feed"></div>
+        </section>
       </div>
     </div>
-    <div class="grp"><label>Velocidad</label><input type="range" id="speed" min="1" max="10" value="6"></div>
-    <button class="btn green" id="run">▶ Lanzar ataque</button>
-    <button class="btn ghost" id="reset">Reiniciar</button>
-    <label class="mit" id="mitBox">
-      <span class="lamp"><span></span></span>
-      <span class="txt">Mitigación<small id="mitState">microcódigo: OFF</small></span>
-      <span class="sw"><input type="checkbox" id="mit"><span class="tk"></span></span>
-    </label>
-  </div>
 
-  <div class="mbanner" id="mbanner">
-    <span>✓</span><span><b>Mitigación activa.</b> El microcódigo serializa <span class="mono">gather</span>: no hay reenvío transitorio. El atacante solo obtiene <b>ruido</b> y la clave nunca converge.</span>
-  </div>
-
-  <!-- ESCENARIO -->
-  <section class="stage reveal">
-    <div class="sh"><span class="live"></span> El ataque, en directo · núcleo físico compartido <span class="tag">simulada</span></div>
-    <div class="core">
-      <div class="node vic" id="pVic">
-        <div class="nh"><span class="d"></span> Víctima · hilo hermano</div>
-        <div class="nt">openssl cifra AES</div>
-        <div class="nx">Su clave pasa por el VRF. <b>No usa gather</b> ni coopera.</div>
-        <div class="vrf" id="vrf" aria-hidden="true"></div>
-      </div>
-      <div class="link v" id="linkV"><span class="pk"></span><span class="pk"></span><span class="pk"></span></div>
-      <div class="node" id="pBus">
-        <div class="nh"><span class="d" style="background:var(--amber)"></span> VRF · buffers SIMD compartidos</div>
-        <div class="nt">Canal compartido</div>
-        <div class="winwrap">
-          <div class="wl"><span>Ventana transitoria</span><span id="winPct" class="num">0%</span></div>
-          <div class="wtrack"><i id="winBar"></i></div>
+    <!-- CÓDIGO COMPLETO (tecla C) -->
+    <section class="codeov" id="codeov" aria-label="Código del exploit">
+      <div class="hd">
+        <div class="kicker"><span class="n">&lt;/&gt;</span> El código real · demos/mds/downfall.c</div>
+        <div class="tabs" id="tabs" role="tablist">
+          <button role="tab"><b>1</b>Flush</button>
+          <button role="tab"><b>2</b>Supresión</button>
+          <button role="tab"><b>3</b>El corazón</button>
+          <button role="tab"><b>4</b>Reload</button>
+          <button role="tab"><b>↻</b>Bucle</button>
         </div>
-        <div class="gpill" id="gpill"><span class="mono">vpgatherdd</span> → reenvío residual</div>
+        <button class="btn x" id="codeClose">✕ Cerrar <span class="k">C</span></button>
       </div>
-      <div class="link a" id="linkA"><span class="pk"></span><span class="pk"></span><span class="pk"></span></div>
-      <div class="node atk" id="pAtk">
-        <div class="nh"><span class="d"></span> Atacante · ./downfall</div>
-        <div class="bigbyte" id="leakVal">··</div>
-        <div class="leakmeta" id="leakMeta">a la espera de una muestra…</div>
-      </div>
-    </div>
-  </section>
 
-  <!-- NARRADOR -->
-  <div class="narr reveal" id="narr">
-    <div class="no" id="narrNo">·</div>
-    <div class="tx"><b id="narrT">Pulsa «Lanzar ataque» para empezar</b><span id="narrD">Verás cada fase del robo, en lenguaje llano, mientras la clave se reconstruye byte a byte.</span></div>
-  </div>
-
-  <!-- INSTRUMENTOS -->
-  <section class="row2 reveal">
-    <div class="block">
-      <h3>Flush + Reload · 256 líneas de caché</h3>
-      <div class="cap">cada muestra deja una sola línea «rápida» (hit); la que más brilla es el byte</div>
-      <div class="heat" id="heat" aria-hidden="true"></div>
-      <div class="heatleg">
-        <span><i class="s" style="background:#ded9d0"></i> miss ≈ 300 ciclos</span>
-        <span><i class="s" style="background:var(--green)"></i> hit ≈ 80 ciclos</span>
-        <span class="muted">cada casilla = un valor de byte (0x00…0xff)</span>
-      </div>
-    </div>
-    <div class="block">
-      <h3>Votación del byte <span id="posLbl" class="mono red">#0</span></h3>
-      <div class="cap">miles de muestras agrupadas · gana el candidato dominante</div>
-      <div class="lead">
-        <span class="big" id="leadBig">0x··</span>
-        <div>
-          <span class="badge no" id="leadBadge">a la espera</span>
-          <div class="say" id="leadSay" style="margin-top:8px">lanza el ataque para ver la votación</div>
-        </div>
-      </div>
-      <div class="votes" id="votes"></div>
-    </div>
-  </section>
-
-  <!-- CLAVE + TERMINAL -->
-  <section class="row3 reveal">
-    <div class="block">
-      <div class="keyhdr"><h3>Clave reconstruida</h3><span id="kstat" class="mono red">0 / 16</span></div>
-      <div class="kgrid" id="kgrid" aria-hidden="true"></div>
-      <div class="reveal2">secreto real → <b id="realKey" class="mono">oculto hasta terminar</b></div>
-    </div>
-    <div class="block" style="padding:0;overflow:hidden">
-      <div class="term">
-        <div class="tb"><i></i><i></i><i></i> &nbsp;atacante@gds:~ · ./downfall --target openssl</div>
-        <div class="feed" id="feed"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- STATS -->
-  <section class="stats reveal">
-    <div><small>Muestras</small><b class="num" id="sSamp">0</b></div>
-    <div><small>Muestras / s</small><b class="num" id="sRate">0</b></div>
-    <div><small>Bytes robados</small><b class="num"><span id="sBytes">0</span><em id="sBytesN">/ 16</em></b></div>
-    <div><small>Tiempo</small><b class="num" id="sTime">0.0<em>s</em></b></div>
-  </section>
-
-  <!-- CÓMO FUNCIONA + HONESTIDAD -->
-  <section class="row4 reveal">
-    <div class="block">
-      <h3>Cómo funciona, en 5 pasos</h3>
-      <ol class="steps">
-        <li><b>Flush.</b> El atacante vacía 256 líneas de caché: el canal queda «en blanco».</li>
-        <li><b>La víctima cifra.</b> Su clave AES pasa por el banco de registros vectoriales (VRF) compartido.</li>
-        <li><b>Ventana transitoria.</b> El atacante provoca un fallo; la CPU sigue especulando un instante.</li>
-        <li><b>gather filtra.</b> <span class="mono">vpgatherdd</span> reenvía un valor <b>residual</b> del VRF: una muestra del secreto.</li>
-        <li><b>Reload + voto.</b> Mide tiempos, anota el byte y repite miles de veces hasta que gana uno.</li>
-      </ol>
-    </div>
-    <div class="note">
-      <b>Simulación didáctica.</b> No se extraen datos reales del silicio: el valor residual se <b>modela por software</b>
-      (como hace <span class="mono">Crucible</span>). Reproduce <b>fielmente el mecanismo</b> —ventana transitoria, fuga de
-      <span class="mono">gather</span> y canal de tiempos— con fines <b>educativos</b>. La vulnerabilidad es pública y está
-      mitigada desde 2023.
-    </div>
-  </section>
-
-  <!-- CÓDIGO + FLUJO (desplegables) -->
-  <section class="codeflow reveal">
-    <h3>El código real del exploit y su flujo</h3>
-    <div class="cap">lo que ocurre bajo el capó · extraído de <span class="mono">demos/mds/downfall.c</span> · despliega cada fase</div>
-
-    <div class="flowstrip" aria-hidden="true">
-      <span class="st"><b>1</b> Flush</span><span class="ar">→</span>
-      <span class="st"><b>2</b> Víctima en el VRF</span><span class="ar">→</span>
-      <span class="st hot"><b>3</b> Ventana transitoria</span><span class="ar">→</span>
-      <span class="st hot"><b>4</b> gather filtra</span><span class="ar">→</span>
-      <span class="st"><b>5</b> Encode + Reload</span><span class="ar">→</span>
-      <span class="st"><b>↻</b> votar byte</span>
-    </div>
-
-    <div class="acc">
-      <details class="cc">
-        <summary><span class="n">1</span> Preparar el canal: <span class="sub">Flush</span><span class="ar">›</span></summary>
-        <div class="body">
-          <div class="filetab">demos/mds/downfall.c</div>
-          <div class="code"><span class="cm">// 4 KiB por valor posible: separa las líneas y despista al prefetcher</span>
+      <div class="cpane">
+        <h4>Preparar el canal: <span class="v">Flush</span></h4>
+        <div class="filetab">demos/mds/downfall.c</div>
+        <div class="code"><span class="cm">// 4 KiB por valor posible: separa las líneas y despista al prefetcher</span>
 <span class="kw">#define</span> FL_STRIDE_SHIFT 12
 <span class="kw">unsigned char</span>* fr = <span class="fn">mmap</span>(NULL, <span class="nu">256</span> &lt;&lt; FL_STRIDE_SHIFT, ...);
 <span class="kw">unsigned long</span> umbral = <span class="fn">get_cache_hit_threshold</span>();  <span class="cm">// calibrado</span>
@@ -427,84 +447,93 @@ details.cc .body{padding:0 16px 16px}
 <span class="cm">// FLUSH: expulsa de la caché las 256 líneas del buffer de sondeo</span>
 <span class="kw">for</span> (i = <span class="nu">0</span>; i &lt; <span class="nu">256</span>; i++)
     <span class="fn">tt_flush</span>(&amp;fr[i &lt;&lt; FL_STRIDE_SHIFT]);</div>
-          <div class="codecap">Una línea de caché por cada valor posible de un byte (0–255). En el simulador: el <b>mapa de 256 casillas</b> arranca «en blanco».</div>
-        </div>
-      </details>
+        <div class="codecap">Una línea de caché por cada valor posible de un byte (0–255). En el simulador: el <b>mapa de 256 casillas</b> se queda «en blanco».</div>
+      </div>
 
-      <details class="cc">
-        <summary><span class="n">2</span> Sobrevivir al fallo: <span class="sub">supresión con setjmp/longjmp</span><span class="ar">›</span></summary>
-        <div class="body">
-          <div class="filetab">demos/mds/downfall.c</div>
-          <div class="code"><span class="kw">jmp_buf</span> fault_ret;
+      <div class="cpane">
+        <h4>Sobrevivir al fallo: <span class="v">supresión</span></h4>
+        <div class="filetab">demos/mds/downfall.c</div>
+        <div class="code"><span class="kw">jmp_buf</span> fault_ret;
 <span class="kw">void</span> <span class="fn">handler</span>(<span class="kw">int</span> sig) { <span class="fn">longjmp</span>(fault_ret, <span class="nu">1</span>); }  <span class="cm">// atrapa el SIGSEGV</span>
 <span class="fn">signal</span>(SIGSEGV, handler);
 
 <span class="kw">if</span> (!<span class="fn">setjmp</span>(fault_ret)) {
-    <span class="cm">/* ... ventana transitoria + gather (fase 3) ... */</span>
+    <span class="cm">/* ... ventana transitoria + gather (pestaña 3) ... */</span>
 }  <span class="cm">// si el acceso falla, la ejecución vuelve aquí sin morir</span></div>
-          <div class="codecap">El acceso de <span class="mono">gather</span> va a fallar; esto evita el crash. En silicio real: <b>Intel TSX</b> o especulación tras una rama mal predicha.</div>
-        </div>
-      </details>
+        <div class="codecap">El acceso de <span class="mono">gather</span> va a fallar; esto evita el crash. En silicio real: <b>Intel TSX</b> o especulación tras una rama mal predicha.</div>
+      </div>
 
-      <details class="cc" open>
-        <summary><span class="n">3</span> El corazón: <span class="sub">vpgatherdd en la ventana transitoria (asm)</span><span class="ar">›</span></summary>
-        <div class="body">
-          <div class="filetab">demos/mds/downfall.c · asm inline</div>
-          <div class="code"><span class="kw">vpcmpeqb</span> <span class="rg">ymm0</span>,<span class="rg">ymm0</span>,<span class="rg">ymm0</span>   <span class="cm">; máscara = todo 1s (gather en todos los lanes)</span>
-<span class="kw">vpxor</span>    <span class="rg">ymm1</span>,<span class="rg">ymm1</span>,<span class="rg">ymm1</span>   <span class="cm">; vector de índices = 0</span>
-<span class="kw">mov</span>  (%0),%0                <span class="cm">; carga que FALLA → alarga la ventana transitoria</span>
+      <div class="cpane">
+        <h4><span class="v mono">vpgatherdd</span> en la ventana transitoria</h4>
+        <div class="filetab">demos/mds/downfall.c · asm inline</div>
+        <div class="code" style="font-size:17px"><span class="kw">vpcmpeqb</span> <span class="rg">ymm0</span>,<span class="rg">ymm0</span>,<span class="rg">ymm0</span>           <span class="cm">; máscara = todo 1s (gather en todos los lanes)</span>
+<span class="kw">vpxor</span>    <span class="rg">ymm1</span>,<span class="rg">ymm1</span>,<span class="rg">ymm1</span>           <span class="cm">; vector de índices = 0</span>
+<span class="kw">mov</span>  (%0),%0                      <span class="cm">; carga que FALLA → alarga la ventana transitoria</span>
 <span class="hl"><span class="kw">vpgatherdd</span> <span class="rg">ymm0</span>, (%1,<span class="rg">ymm1</span>), <span class="rg">ymm2</span>  <span class="cm">; ← DOWNFALL: ymm2 = valor RESIDUAL</span></span>
-<span class="kw">movq</span> <span class="rg">xmm2</span>,%0              <span class="cm">; coge el valor filtrado</span>
-<span class="kw">and</span>  $<span class="nu">0xff</span>,%0            <span class="cm">; byte menos significativo</span>
-<span class="kw">shl</span>  $<span class="nu">12</span>,%0              <span class="cm">; × stride (4 KiB)</span>
-<span class="kw">mov</span>  (%2,%0),%0            <span class="cm">; toca fr[byte] → huella en caché</span>
-<span class="kw">ud2</span>                        <span class="cm">; fin de la ventana transitoria</span></div>
-          <div class="codecap">La línea marcada es el fallo: <span class="mono">ymm2</span> recibe el <b>valor residual</b> de la víctima. En el simulador: el <b>«0x..» grande</b> del panel Atacante y la fila «ymm2 ← valor residual». <span class="muted">(asm en línea de GCC: <span class="mono">%0–%2</span> son operandos; los <span class="mono">YMM</span> en orden Intel por claridad.)</span></div>
-        </div>
-      </details>
+<span class="kw">movq</span> <span class="rg">xmm2</span>,%0                      <span class="cm">; coge el valor filtrado</span>
+<span class="kw">and</span>  $<span class="nu">0xff</span>,%0                     <span class="cm">; byte menos significativo</span>
+<span class="kw">shl</span>  $<span class="nu">12</span>,%0                       <span class="cm">; × stride (4 KiB)</span>
+<span class="kw">mov</span>  (%2,%0),%0                   <span class="cm">; toca fr[byte] → huella en caché</span>
+<span class="kw">ud2</span>                               <span class="cm">; fin de la ventana transitoria</span></div>
+        <div class="codecap">La línea marcada es el fallo: <span class="mono">ymm2</span> recibe el <b>valor residual</b> de la víctima. En el simulador: el <b>0x.. grande</b> del panel Atacante. <span class="muted">(asm en línea de GCC: <span class="mono">%0–%2</span> son operandos; los YMM en orden Intel por claridad.)</span></div>
+      </div>
 
-      <details class="cc">
-        <summary><span class="n">4</span> Leer el byte por tiempos: <span class="sub">Reload</span><span class="ar">›</span></summary>
-        <div class="body">
-          <div class="filetab">demos/mds/downfall.c</div>
-          <div class="code"><span class="kw">for</span> (i = <span class="nu">0</span>; i &lt; <span class="nu">256</span>; i++) {
+      <div class="cpane">
+        <h4>Leer el byte por <span class="v">tiempos</span>: Reload</h4>
+        <div class="filetab">demos/mds/downfall.c</div>
+        <div class="code"><span class="kw">for</span> (i = <span class="nu">0</span>; i &lt; <span class="nu">256</span>; i++) {
     j = (i*<span class="nu">167</span> + <span class="nu">13</span>) &amp; <span class="nu">255</span>;                 <span class="cm">// orden mezclado: anti-prefetch</span>
     hits[j] = <span class="fn">tt_access_time</span>(&amp;fr[j&lt;&lt;<span class="nu">12</span>]) &lt; umbral;  <span class="cm">// ¿acceso rápido?</span>
 }
 <span class="kw">for</span> (i = <span class="nu">0</span>; i &lt; <span class="nu">256</span>; i++)
     <span class="kw">if</span> (hits[i]) <span class="fn">printf</span>(<span class="st">"Recovered %x\n"</span>, i);    <span class="cm">// ← el byte filtrado</span></div>
-          <div class="codecap">La única línea «rápida» (hit) es el byte. En el simulador: la <b>casilla verde</b> del mapa de caché y las líneas <span class="mono">Recovered xx</span> de la terminal.</div>
-        </div>
-      </details>
+        <div class="codecap">La única línea rápida (hit) es el byte. En el simulador: la <b>casilla verde</b> del mapa de caché y las líneas <span class="mono">Recovered xx</span> de la terminal.</div>
+      </div>
 
-      <details class="cc">
-        <summary><span class="n">↻</span> El bucle completo: <span class="sub">muestrear miles de veces y votar</span><span class="ar">›</span></summary>
-        <div class="body">
-          <div class="filetab">pseudocódigo del ataque</div>
-          <div class="code"><span class="kw">for</span> (pos = <span class="nu">0</span>; pos &lt; KEY_LEN; pos++) {          <span class="cm">// cada byte de la clave</span>
-    memset(votos, <span class="nu">0</span>, <span class="kw">sizeof</span> votos);
+      <div class="cpane">
+        <h4>El bucle completo: <span class="v">muestrear y votar</span></h4>
+        <div class="filetab">pseudocódigo del ataque</div>
+        <div class="code"><span class="kw">for</span> (pos = <span class="nu">0</span>; pos &lt; LEN; pos++) {               <span class="cm">// cada byte del secreto</span>
+    <span class="fn">memset</span>(votos, <span class="nu">0</span>, <span class="kw">sizeof</span> votos);
     <span class="kw">while</span> (!<span class="fn">confiado</span>(votos)) {                    <span class="cm">// hasta que uno domine</span>
         <span class="fn">flush</span>(fr);                              <span class="cm">// fase 1</span>
-        <span class="fn">ventana_transitoria_y_gather</span>(&amp;byte);     <span class="cm">// fases 3–4 (asm de arriba)</span>
+        <span class="fn">ventana_transitoria_y_gather</span>(&amp;byte);     <span class="cm">// fases 3–4 (asm)</span>
         <span class="kw">int</span> b = <span class="fn">reload</span>(fr, umbral);              <span class="cm">// fase 5 → muestra</span>
         votos[b]++;                            <span class="cm">// se anota el voto</span>
     }
     clave[pos] = <span class="fn">argmax</span>(votos);               <span class="cm">// ← byte dominante</span>
 }</div>
-          <div class="codecap"><b>Downfall no «lee» memoria</b>: muestrea y vota. En el simulador: el <b>histograma de votación</b> y la <b>clave</b> que se completa byte a byte.</div>
-        </div>
-      </details>
-    </div>
-  </section>
+        <div class="codecap"><b>Downfall no «lee» memoria</b>: muestrea y vota. En el simulador: la <b>votación</b> y el <b>secreto</b> que se completa byte a byte.</div>
+      </div>
+      <p class="src">Código del framework <b>Crucible</b> (CISPA, IEEE S&amp;P 2026); lo usamos y adaptamos para la demo — no es código propio.</p>
+    </section>
 
-  <footer class="foot">
-    <div>Fuente: <a href="https://downfall.page/">downfall.page</a> · Moghimi, USENIX Security 2023 · INTEL-SA-00828</div>
-    <div class="backlinks">
-      <a href="presentacion.html">▣ Presentación</a>
-      <a href="index.html">↖ Portada</a>
-      <a href="documentacion.md">◇ Documentación</a>
+    <!-- CONTROLES -->
+    <div class="ctrl">
+      <div class="grp">
+        <span class="l">Secreto</span>
+        <div class="seg" id="secSeg">
+          <button data-sec="aes" aria-pressed="true">Clave AES</button>
+          <button data-sec="pin" aria-pressed="false">PIN</button>
+          <button data-sec="word" aria-pressed="false">Palabra</button>
+        </div>
+      </div>
+      <div class="grp"><label for="speed">Velocidad</label><input type="range" id="speed" min="1" max="10" value="5"></div>
+      <span class="sep"></span>
+      <button class="btn go" id="run">▶ Lanzar ataque <span class="k">espacio</span></button>
+      <button class="btn" id="step">Paso a paso › <span class="k">→</span></button>
+      <button class="btn" id="reset">↺ Reiniciar</button>
+      <button class="btn" id="codeBtn">&lt;/&gt; Código</button>
+      <label class="mit" id="mitBox">
+        <span class="lamp"><span></span></span>
+        <span class="txt">Mitigación<small id="mitState">microcódigo: OFF</small></span>
+        <span class="sw"><input type="checkbox" id="mit"><span class="tk"></span></span>
+        <span class="k">M</span>
+      </label>
     </div>
-  </footer>
+  </div>
+
+  <div class="hint" id="hint"><span class="kbd">espacio</span> lanzar/pausar · <span class="kbd">→</span> fase a fase · <span class="kbd">M</span> mitigación · <span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span> secreto · <span class="kbd">R</span> reiniciar · <span class="kbd">C</span> código · <span class="kbd">F</span> pantalla completa</div>
 </div>
 
 <script>
@@ -512,196 +541,355 @@ details.cc .body{padding:0 16px 16px}
   "use strict";
   const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
   const rb=()=>Math.random()*256|0, hx=v=>v.toString(16).padStart(2,'0');
+  const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const printable=v=>v>=32&&v<127;
+  const fmtS=ms=>(ms/1000).toFixed(1).replace('.',',');
+  const stage=$('#stage'), root=document.documentElement;
 
-  // reveal al hacer scroll
-  if('IntersectionObserver' in window){
-    const io=new IntersectionObserver((es)=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{threshold:.12});
-    $$('.reveal').forEach(el=>io.observe(el));
-  } else $$('.reveal').forEach(el=>el.classList.add('in'));
+  // ---- escala del lienzo 1600×900 (o columna apilada en pantallas estrechas) ----
+  function fit(){
+    const flow=innerWidth<860;
+    root.classList.toggle('flow',flow);
+    stage.style.setProperty('--k', flow?1:Math.min(innerWidth/1600, innerHeight/900));
+  }
+  addEventListener('resize',fit); fit();
 
+  // ---- datos ----
   const SECRETS={
-    aes:{label:'Clave AES-128', bytes:[0xca,0xfe,0xba,0xbe,0xde,0xad,0xc0,0xde,0x13,0x37,0xf0,0x0d,0xa5,0x5a,0x00,0xff]},
-    pin:{label:'PIN', bytes:[0x30,0x34,0x30,0x37,0x31,0x39]},
-    word:{label:'Palabra', bytes:Array.from('TOPSECRET').map(c=>c.charCodeAt(0))}
+    aes:{label:'clave AES-128', unit:'byte', title:'Roba una clave AES, <span class="v">byte a byte.</span>',
+      vic:'openssl cifra con AES', d:'openssl cifra: su clave pasa por los registros vectoriales (VRF) compartidos.', txt:false,
+      bytes:[0xca,0xfe,0xba,0xbe,0xde,0xad,0xc0,0xde,0x13,0x37,0xf0,0x0d,0xa5,0x5a,0x00,0xff]},
+    pin:{label:'PIN', unit:'dígito', title:'Roba un PIN, <span class="v">dígito a dígito.</span>',
+      vic:'una app comprueba un PIN', d:'La app comprueba el PIN: sus dígitos pasan por el VRF compartido.', txt:true, bytes:'040719'},
+    word:{label:'palabra', unit:'letra', title:'Roba una palabra, <span class="v">letra a letra.</span>',
+      vic:'un editor copia texto', d:'Un memcpy vectorial copia el texto: pasa por el VRF compartido.', txt:true, bytes:'TOPSECRET'}
   };
-  const NARR=[
-    ['①','Flush','El atacante vacía 256 líneas de caché. El canal queda «en blanco», listo para medir.'],
-    ['②','La víctima cifra','openssl cifra con AES; su clave pasa por el banco de registros vectoriales (VRF).'],
-    ['③','Ventana transitoria','El atacante provoca un fallo y la CPU sigue especulando: se abre una ventana fugaz.'],
-    ['④','gather filtra','vpgatherdd reenvía un valor RESIDUAL del VRF —una muestra del secreto— en vez del dato correcto.'],
-    ['⑤','Reload','Mide tiempos: la línea rápida (hit) delata el byte filtrado. Se anota un voto.']
-  ];
-  let secKind='aes', SECRET=SECRETS.aes.bytes.slice();
+  const P3={t:'gather filtra el residual', d:'vpgatherdd reenvía un valor residual del VRF —el dato de la víctima— en vez del correcto.',
+            tm:'gather bloqueado ✂', dm:'Con el microcódigo, gather se serializa: no hay reenvío transitorio y solo llega ruido.'};
+  const P_LEAK=0.34;
 
-  let running=false, mit=false, speed=6, raf=null;
-  let pos=0, samples=0, bytesGot=0, t0=0, lastRateT=0, lastRateS=0;
-  let votes=new Int32Array(256), posSamples=0, winVal=-1, winConf=0, lastSample=-1, lastPhase=-1;
+  // ---- estado ----
+  let secKind='aes', S=SECRETS.aes, SECRET=[], got=[];
+  let running=false, done=false, mit=false, speed=5, raf=null;
+  let pos=0, samples=0, bytesGot=0, elapsed=0, lastTs=0, rateT=0, rateS=0, logT=0;
+  let votes=new Int32Array(256), posSamples=0, winVal=-1, winConf=0;
+  let phase=-1, stepPhase=-1, stepSample=-1, forcedPos=-1;
 
+  // ---- elementos ----
   const heat=$('#heat'), votesEl=$('#votes'), kgrid=$('#kgrid'), vrf=$('#vrf'), feed=$('#feed');
-  const leakVal=$('#leakVal'), leakMeta=$('#leakMeta'), winBar=$('#winBar'), winPct=$('#winPct'), gpill=$('#gpill');
-  const linkV=$('#linkV'), linkA=$('#linkA'), posLbl=$('#posLbl'), kstat=$('#kstat'), realKey=$('#realKey');
-  const sSamp=$('#sSamp'), sRate=$('#sRate'), sBytes=$('#sBytes'), sBytesN=$('#sBytesN'), sTime=$('#sTime');
-  const pVic=$('#pVic'), pAtk=$('#pAtk'), pBus=$('#pBus'), mbanner=$('#mbanner');
-  const narr=$('#narr'), narrNo=$('#narrNo'), narrT=$('#narrT'), narrD=$('#narrD');
-  const leadBig=$('#leadBig'), leadBadge=$('#leadBadge'), leadSay=$('#leadSay');
+  const leakVal=$('#leakVal'), leakMeta=$('#leakMeta'), winBar=$('#winBar'), winPct=$('#winPct'), gpill=$('#gpill'), gpillT=$('#gpillT'), regVal=$('#regVal');
+  const linkV=$('#linkV'), linkA=$('#linkA'), pVic=$('#pVic'), pBus=$('#pBus'), pAtk=$('#pAtk');
+  const posLbl=$('#posLbl'), kstat=$('#kstat'), keyPanel=$('#keyPanel'), keyBadge=$('#keyBadge'), progress=$('#progress');
+  const sSamp=$('#sSamp'), sRate=$('#sRate'), sTime=$('#sTime'), sAvg=$('#sAvg');
+  const leadBig=$('#leadBig'), leadBadge=$('#leadBadge'), leadSay=$('#leadSay'), say=$('#say');
+  const runBtn=$('#run'), statusEl=$('#status'), statusT=$('#statusT');
+  const phaseLis=$$('#phases li'), p3=$('#p3'), p3t=$('#p3t'), p3d=$('#p3d');
+  const mitBox=$('#mitBox'), mitChk=$('#mit'), mitState=$('#mitState');
+  const codeov=$('#codeov'), tabs=$$('#tabs button'), panes=$$('.cpane');
 
   const heatCells=[]; for(let i=0;i<256;i++){const c=document.createElement('i');heat.appendChild(c);heatCells.push(c);}
-  const vrfCells=[]; for(let i=0;i<16;i++){const b=document.createElement('b');vrf.appendChild(b);vrfCells.push(b);}
-  let voteRows=[], keyCells=[];
+  const voteRows=[]; for(let i=0;i<5;i++){const r=document.createElement('div');r.className='vrow';
+    r.innerHTML='<span class="lbl">·</span><div class="track"><i></i></div><span class="cnt">0</span>';votesEl.appendChild(r);voteRows.push(r);}
+  let keyCells=[], vrfCells=[];
 
-  function buildKey(){
-    kgrid.innerHTML=''; keyCells=[];
-    SECRET.forEach(()=>{const b=document.createElement('b');b.textContent='··';kgrid.appendChild(b);keyCells.push(b);});
-    kgrid.style.gridTemplateColumns=`repeat(${Math.min(8,SECRET.length)},1fr)`;
-    sBytesN.textContent='/ '+SECRET.length; kstat.textContent='0 / '+SECRET.length;
+  // ---- construcción según el secreto ----
+  function buildSecret(){
+    S=SECRETS[secKind];
+    SECRET=typeof S.bytes==='string'?Array.from(S.bytes).map(c=>c.charCodeAt(0)):S.bytes.slice();
+    $('#title').innerHTML=S.title; $('#vicT').textContent=S.vic; $('#p1d').textContent=S.d;
+    kgrid.innerHTML=''; kgrid.classList.toggle('txt',S.txt);
+    kgrid.style.gridTemplateColumns=`repeat(${SECRET.length},minmax(0,${S.txt?64:44}px))`;
+    keyCells=SECRET.map(()=>{const b=document.createElement('b');kgrid.appendChild(b);setKeyCell(b,-1);return b;});
+    vrf.innerHTML=''; vrf.style.gridTemplateColumns=`repeat(${SECRET.length<=10?SECRET.length:8},1fr)`;
+    vrfCells=SECRET.map(()=>{const b=document.createElement('b');vrf.appendChild(b);return b;});
   }
-  function buildVotes(){
-    votesEl.innerHTML=''; voteRows=[];
-    for(let i=0;i<5;i++){const r=document.createElement('div');r.className='vrow';
-      r.innerHTML='<span class="lbl">·</span><div class="track"><i></i></div><span class="cnt">0</span>';
-      votesEl.appendChild(r); voteRows.push(r);}
+  function setKeyCell(b,v){
+    if(S.txt) b.innerHTML=v<0?'··<small>··</small>':esc(String.fromCharCode(v))+'<small>'+hx(v)+'</small>';
+    else b.textContent=v<0?'··':hx(v);
   }
-  buildVotes();
+  function chOf(v){ return S.txt&&printable(v)?" '"+String.fromCharCode(v)+"'":''; }
 
-  function leakProb(){ return 0.30 + (speed/10)*0.06; }
-  function log(html){ feed.innerHTML += html+'\n'; const L=feed.innerHTML.split('\n'); if(L.length>22) feed.innerHTML=L.slice(-22).join('\n'); }
+  // ---- terminal ----
+  function log(html){ const d=document.createElement('div'); d.innerHTML=html; feed.appendChild(d); while(feed.children.length>9) feed.firstChild.remove(); }
 
-  function setNarr(p){
-    if(mit){ narr.classList.add('ok'); narrNo.textContent='✓'; narrT.textContent='Mitigado';
-      narrD.textContent='El microcódigo serializa gather: cada muestra es ruido y la clave nunca converge.'; return; }
-    narr.classList.remove('ok');
-    const n=NARR[p]; if(!n) return;
-    narrNo.textContent=n[0]; narrT.textContent=n[1]; narrD.textContent=n[2];
+  // ---- cabecera / narrador ----
+  const ST={idle:'listo',run:'atacando',pause:'en pausa',step:'paso a paso',done:'completado'};
+  function status(s){ statusEl.dataset.s=s; statusT.textContent=ST[s]; }
+  function updateSay(){
+    const n=SECRET.length, u=S.unit;
+    let h;
+    if(done) h=`<b class="g">✓ Secreto recuperado</b> en ${fmtS(elapsed)} s y ${samples.toLocaleString('es')} muestras: en cada posición gana el ${u} que más se repite.`;
+    else if(mit && (running||stepPhase>=0)) h=`<b class="g">Mitigación activa.</b> Cada muestra es ruido: ningún valor domina y el secreto <b>no converge</b>.`;
+    else if(running) h=`Muestreando el ${u} <b>#${pos+1}</b> de ${n}. Cada muestra recorre las 5 fases y el valor que más se repite gana.`;
+    else if(stepPhase>=0) h=`<b>Paso a paso</b> · ${u} #${pos+1}, muestra ${posSamples+(stepPhase<4?1:0)}. <span class="kbd">→</span> siguiente fase · <span class="kbd">espacio</span> acelerar.`;
+    else if(samples>0) h=`En pausa. <span class="kbd">espacio</span> para reanudar · <span class="kbd">→</span> para ir fase a fase.`;
+    else h=`Pulsa <span class="kbd">→</span> para recorrer un ciclo <b>fase a fase</b>, o <span class="kbd">espacio</span> para lanzar el ataque completo.`;
+    say.innerHTML=h;
   }
 
+  // ---- fases (resalta paso + nodos + conectores) ----
   function setPhase(p){
-    pVic.classList.toggle('live',p===1);
-    pBus.classList.toggle('live',p===2||p===3);
-    pAtk.classList.toggle('live',p===0||p===3||p===4);
+    phase=p;
+    phaseLis.forEach((li,i)=>li.classList.toggle('on',i===p));
+    pVic.classList.toggle('act',p===1);
+    pBus.classList.toggle('act',p===2||p===3);
+    pAtk.classList.toggle('act',p===0||p===3||p===4);
     linkV.classList.toggle('on',p===1);
-    linkA.classList.toggle('on',p===3);
-    gpill.classList.toggle('fire',p===3 && !mit);
-    if(p!==lastPhase){ lastPhase=p; setNarr(p); }
+    linkA.classList.toggle('on',p===3&&!mit);
+    gpill.classList.toggle('fire',p===3);
   }
 
+  // ---- muestreo y votación ----
+  function sampleValue(){ return mit?rb():(Math.random()<P_LEAK?SECRET[pos]:rb()); }
+  function addSample(v){ votes[v]++; posSamples++; samples++; }
+  function leader(){
+    let a=0,b=1; if(votes[b]>votes[a]){a=1;b=0;}
+    for(let i=2;i<256;i++){ if(votes[i]>votes[a]){b=a;a=i;} else if(votes[i]>votes[b]) b=i; }
+    winVal=posSamples?a:-1; winConf=votes[a]>0?(votes[a]-votes[b])/votes[a]:0;
+  }
+  function checkLock(){
+    leader();
+    if(mit||winVal<0) return;
+    if((posSamples>80&&winConf>0.45&&votes[winVal]>60)||posSamples>900) lockByte();
+  }
+  function lockByte(){
+    const v=winVal, cell=keyCells[pos];
+    setKeyCell(cell,v); cell.classList.remove('cur'); cell.classList.add('known','flash');
+    setTimeout(()=>cell.classList.remove('flash'),500);
+    got[pos]=v; bytesGot++;
+    kstat.textContent=bytesGot+' / '+SECRET.length;
+    progress.style.width=(bytesGot/SECRET.length*100)+'%';
+    log(`<span class="gg">[+]</span> ${S.unit} #${pos+1} = <span class="b">0x${hx(v)}</span>${esc(chOf(v))} · ${posSamples} muestras`);
+    votes=new Int32Array(256); posSamples=0; winVal=-1; winConf=0; forcedPos=-1;
+    pos++;
+    if(pos>=SECRET.length){ finish(); return; }
+    keyCells[pos].classList.add('cur');
+    updateVrf(); if(running) regVal.textContent='0x'+hx(SECRET[pos]);
+    updateSay();
+  }
   function renderVotes(){
-    const idx=[...votes.keys()].sort((a,b)=>votes[b]-votes[a]).slice(0,5);
-    const max=Math.max(1,votes[idx[0]]), second=votes[idx[1]]||0;
-    winVal=idx[0]; winConf=votes[winVal]>0?Math.max(0,(votes[winVal]-second)/votes[winVal]):0;
-    const isWin=!mit && posSamples>40 && votes[winVal]>second*1.4 && votes[winVal]>20;
+    const idx=Array.from({length:256},(_,i)=>i).sort((a,b)=>votes[b]-votes[a]).slice(0,5);
+    const max=Math.max(1,votes[idx[0]]), second=votes[idx[1]];
+    const isWin=!mit&&posSamples>40&&votes[idx[0]]>second*1.4&&votes[idx[0]]>20;
     voteRows.forEach((r,i)=>{const v=idx[i],c=votes[v];
-      r.querySelector('.lbl').textContent='0x'+hx(v);
+      r.querySelector('.lbl').textContent=c?'0x'+hx(v):'·';
       r.querySelector('.track i').style.width=(c/max*100)+'%';
       r.querySelector('.cnt').textContent=c;
       r.classList.toggle('win',i===0&&isWin);});
-    // candidato grande
-    const pct = posSamples>0 ? Math.round(votes[winVal]/posSamples*100) : 0;
-    leadBig.textContent='0x'+hx(winVal); leadBig.classList.toggle('noise',mit||!isWin);
-    if(mit){ leadBadge.className='badge no'; leadBadge.textContent='solo ruido'; leadSay.textContent='ningún valor destaca: no hay fuga.'; }
-    else if(isWin){ leadBadge.className='badge ok'; leadBadge.textContent='filtrado ✓ '+pct+'%'; leadSay.innerHTML='aparece en el <b>'+pct+'%</b> de las muestras: es el byte.'; }
-    else { leadBadge.className='badge no'; leadBadge.textContent='sin ganador aún'; leadSay.textContent='acumulando muestras hasta que uno destaque…'; }
+    posLbl.textContent=S.unit+' #'+Math.min(pos+1,SECRET.length);
+    if(!posSamples){
+      leadBig.textContent='0x··'; leadBig.classList.add('noise');
+      if(mit){ leadBadge.className='badge warn'; leadBadge.textContent='solo ruido'; leadSay.textContent='con la mitigación ningún valor destacará.'; }
+      else { leadBadge.className='badge'; leadBadge.textContent='a la espera'; leadSay.textContent=done?'secreto completo.':'aún no hay muestras para este '+S.unit+'.'; }
+      return;
+    }
+    const top=idx[0], pct=Math.round(votes[top]/posSamples*100);
+    leadBig.textContent='0x'+hx(top); leadBig.classList.toggle('noise',mit||!isWin);
+    if(mit){ leadBadge.className='badge warn'; leadBadge.textContent='solo ruido'; leadSay.textContent='ningún valor destaca: no hay fuga.'; }
+    else if(isWin){ leadBadge.className='badge ok'; leadBadge.textContent='filtrado ✓ '+pct+'%';
+      leadSay.innerHTML='aparece en el <b>'+pct+'%</b> de las muestras'+esc(chOf(top))+': es el '+S.unit+'.'; }
+    else { leadBadge.className='badge'; leadBadge.textContent='sin ganador aún'; leadSay.textContent='acumulando muestras hasta que uno destaque…'; }
   }
 
-  function paintHeat(sample){
-    if(lastSample>=0) heatCells[lastSample].className='';
-    for(let i=0;i<256;i++){const c=heatCells[i]; if(Math.random()<0.10)c.className=''; else if(!c.classList.contains('hit'))c.className='miss';}
-    heatCells[sample].className='hit'; lastSample=sample;
-    if(!mit && posSamples>60 && winVal>=0){ heatCells[winVal].className='sec'; }
+  // ---- pintado ----
+  function flushHeat(){ for(const c of heatCells) c.className=''; }
+  function paintHeat(s,step){
+    for(const c of heatCells) c.className=(step||Math.random()>=0.12)?'miss':'';
+    heatCells[s].className='hit';
+    if(!mit&&posSamples>60&&winVal>=0) heatCells[winVal].className='sec';
   }
-
-  function doSample(){
+  function showLeak(v){
     const real=SECRET[pos];
-    const val = mit ? rb() : (Math.random()<leakProb()?real:rb());
-    lastSample=-1; paintHeat(val);
-    votes[val]++; posSamples++; samples++;
-    leakVal.textContent='0x'+hx(val); leakVal.classList.toggle('noise',mit||val!==real);
-    leakMeta.innerHTML = mit ? 'ymm2 ← <span class="red">ruido</span>' : (val===real?'ymm2 ← <span class="green">valor residual ✓</span>':'ymm2 ← muestra');
-    if(secKind==='aes'){for(let i=0;i<vrfCells.length;i++){const b=vrfCells[i];b.className='';if(i===pos)b.classList.add(mit?'hot':'leak');else if(i<pos)b.classList.add('hot');b.textContent=i<=pos?hx(SECRET[i]):'··';}}
-    renderVotes();
-    const confident=!mit && posSamples>80 && winConf>0.45 && votes[winVal]>60;
-    if(confident || (posSamples>900 && !mit)) lockByte();
-    else if(posSamples>900 && mit) posSamples=200;
+    leakVal.textContent='0x'+hx(v); leakVal.classList.toggle('noise',mit||v!==real);
+    leakMeta.innerHTML=mit?'ymm2 ← <span class="g">ruido</span> (gather serializado)'
+      :(v===real?'ymm2 ← <span class="g">valor residual ✓</span>'+esc(chOf(v)):'ymm2 ← muestra ruidosa');
+  }
+  function updateVrf(){
+    const cur=running||(stepPhase>=1&&stepPhase<4);   // ¿la víctima ya ha usado el dato de esta posición?
+    vrfCells.forEach((b,i)=>{
+      const shown=i<pos||(i===pos&&cur);
+      b.className=i<pos?'used':(shown?'now':'');
+      b.textContent=shown?hx(SECRET[i]):'··';
+    });
+  }
+  function updateStats(){
+    sSamp.textContent=samples.toLocaleString('es');
+    sTime.innerHTML=fmtS(elapsed)+'<em>s</em>';
+    sAvg.textContent=bytesGot?Math.round((samples-posSamples)/bytesGot).toLocaleString('es'):'—';
+  }
+  function resetWindow(animated){
+    winBar.classList.toggle('anim',!!animated); winBar.style.width='0'; winPct.textContent='0%';
   }
 
-  function lockByte(){
-    const real=SECRET[pos], cell=keyCells[pos];
-    cell.textContent=hx(real); cell.classList.remove('cur'); cell.classList.add('known','flash');
-    setTimeout(()=>cell.classList.remove('flash'),500);
-    bytesGot++; sBytes.textContent=bytesGot; kstat.textContent=bytesGot+' / '+SECRET.length;
-    log('<span class="g">[+]</span> byte #'+pos+' = <span class="b">0x'+hx(real)+'</span> tras '+posSamples+' muestras <span class="d">· '+Math.round(winConf*100)+'%</span>');
-    votes=new Int32Array(256); posSamples=0; winConf=0;
-    pos++;
-    if(pos>=SECRET.length){ finish(); return; }
-    keyCells[pos].classList.add('cur'); posLbl.textContent='#'+pos;
+  // ---- modo automático ----
+  function tick(ts){
+    if(!running) return;
+    const dt=lastTs?Math.min(100,ts-lastTs):0; lastTs=ts; elapsed+=dt;
+    const p=Math.floor(elapsed/(700-speed*45))%5;
+    if(p!==phase) setPhase(p);
+    const wp=(Math.sin(elapsed/(380-speed*20))+1)/2;
+    winBar.style.width=(wp*100)+'%'; winPct.textContent=Math.round(wp*100)+'%';
+    const n=Math.max(1,Math.round(speed*speed/8));
+    let last=0;
+    for(let i=0;i<n;i++){ last=sampleValue(); addSample(last); }
+    showLeak(last);
+    checkLock();
+    if(done) return;
+    paintHeat(last,false); renderVotes(); updateStats();
+    if(elapsed-logT>260){ logT=elapsed; log(`Recovered <span class="r">${hx(last)}</span>`+(mit?' <span class="d">· ruido</span>':'')); }
+    if(ts-rateT>400){ if(rateT) sRate.textContent=Math.round((samples-rateS)/((ts-rateT)/1000)).toLocaleString('es'); rateT=ts; rateS=samples; }
+    raf=requestAnimationFrame(tick);
+  }
+  function run(){
+    if(done) fullReset();
+    running=true; stage.classList.add('running'); stepPhase=-1; lastTs=0; rateT=0; winBar.classList.remove('anim');
+    if(!samples) log('<span class="d">[*] Flush+Reload calibrado · umbral hit ≈ 80 ciclos</span>');
+    regVal.textContent='0x'+hx(SECRET[pos]); updateVrf();
+    runBtn.innerHTML='⏸ Pausar <span class="k">espacio</span>'; runBtn.classList.add('pause');
+    status('run'); updateSay();
+    raf=requestAnimationFrame(tick);
+  }
+  function pause(){
+    running=false; stage.classList.remove('running'); cancelAnimationFrame(raf); raf=null;
+    runBtn.innerHTML='▶ Reanudar <span class="k">espacio</span>'; runBtn.classList.remove('pause');
+    sRate.textContent='0'; status('pause'); updateSay();
+  }
+  function toggleRun(){ running?pause():run(); }
+
+  // ---- modo paso a paso (una muestra, fase a fase) ----
+  function step(){
+    if(done) return;
+    if(running) pause();
+    stepPhase=(stepPhase+1)%5;
+    status('step'); setPhase(stepPhase);
+    const real=SECRET[pos];
+    switch(stepPhase){
+      case 0:
+        flushHeat(); resetWindow(false); regVal.textContent='··';
+        leakVal.textContent='··'; leakVal.classList.add('noise'); leakMeta.textContent='flush: canal en blanco';
+        log('<span class="d">[1] flush · 256 líneas fuera de la caché</span>');
+        break;
+      case 1:
+        regVal.textContent='0x'+hx(real); regVal.classList.remove('flash'); void regVal.offsetWidth; regVal.classList.add('flash');
+        updateVrf();
+        log(`<span class="d">[2] víctima → 0x${hx(real)} pasa por el VRF</span>`);
+        break;
+      case 2:
+        winBar.classList.add('anim'); requestAnimationFrame(()=>{winBar.style.width='100%';}); winPct.textContent='100%';
+        log('<span class="d">[3] carga inválida → ventana transitoria</span>');
+        break;
+      case 3:
+        // la primera muestra de cada posición sale limpia para que la explicación sea clara
+        if(mit) stepSample=rb();
+        else if(forcedPos!==pos){ forcedPos=pos; stepSample=real; }
+        else stepSample=sampleValue();
+        showLeak(stepSample);
+        log(mit?'<span class="y">[4] gather serializado → ruido</span>':`<span class="b">[4] vpgatherdd → ymm2 = 0x${hx(stepSample)}</span>`);
+        break;
+      case 4:
+        addSample(stepSample); checkLock();
+        if(done) return;
+        paintHeat(stepSample,true); renderVotes(); updateStats(); resetWindow(true);
+        log(`Recovered <span class="r">${hx(stepSample)}</span> <span class="d">· voto anotado</span>`);
+        break;
+    }
+    updateSay();
   }
 
   function finish(){
-    running=false; cancelAnimationFrame(raf); raf=null;
-    const r=$('#run'); r.textContent='✓ Completado'; r.disabled=true;
-    const asHex=SECRET.map(hx).join(' ');
-    const asTxt=SECRET.every(b=>b>=32&&b<127)?' = "'+SECRET.map(b=>String.fromCharCode(b)).join('')+'"':'';
-    realKey.textContent=asHex+asTxt;
-    narr.classList.add('ok'); narrNo.textContent='✓'; narrT.textContent='Secreto recuperado';
-    narrD.textContent='La clave completa se reconstruyó votando el byte dominante en cada posición.';
-    log('\n<span class="g">[✓] secreto recuperado:</span> <span class="y">'+asHex+'</span>'+asTxt);
-    linkV.classList.remove('on');linkA.classList.remove('on');
-    pVic.classList.remove('live');pAtk.classList.remove('live');pBus.classList.remove('live');
-  }
-
-  function tick(ts){
-    if(!running) return;
-    if(!t0){t0=ts;lastRateT=ts;lastRateS=samples;}
-    const wp=(Math.sin(ts/(420-speed*22))+1)/2;
-    winBar.style.width=(wp*100)+'%'; winPct.textContent=Math.round(wp*100)+'%';
-    setPhase([0,1,2,3,4][Math.floor((ts/(280-speed*15))%5)]);
-    const n=Math.max(1,Math.round(speed*speed/8));
-    for(let i=0;i<n&&running;i++) doSample();
-    sSamp.textContent=samples.toLocaleString('es');
-    sTime.innerHTML=((ts-t0)/1000).toFixed(1)+'<em>s</em>';
-    if(ts-lastRateT>400){ sRate.textContent=Math.round((samples-lastRateS)/((ts-lastRateT)/1000)).toLocaleString('es'); lastRateT=ts; lastRateS=samples; }
-    if(running) raf=requestAnimationFrame(tick);
+    done=true; running=false; stage.classList.remove('running'); cancelAnimationFrame(raf); raf=null; stepPhase=-1;
+    setPhase(-1); updateVrf(); renderVotes(); updateStats(); sRate.textContent='0';
+    const ok=got.every((v,i)=>v===SECRET[i]);
+    keyPanel.classList.add('done'); keyBadge.hidden=false;
+    keyBadge.className='badge '+(ok?'ok':'warn'); keyBadge.textContent=ok?'✓ coincide con el real':'✗ no coincide';
+    progress.classList.add('done');
+    const asHex=SECRET.map(hx).join(' '), asTxt=S.txt?' = "'+SECRET.map(b=>String.fromCharCode(b)).join('')+'"':'';
+    log(`<span class="gg">[✓] secreto recuperado:</span> <span class="y">${asHex}${esc(asTxt)}</span>`);
+    runBtn.innerHTML='↺ Repetir <span class="k">espacio</span>'; runBtn.classList.remove('pause');
+    status('done'); updateSay();
   }
 
   function fullReset(){
-    running=false; cancelAnimationFrame(raf); raf=null;
-    pos=0;samples=0;bytesGot=0;t0=0;lastRateS=0;
-    votes=new Int32Array(256);posSamples=0;winConf=0;winVal=-1;lastSample=-1;lastPhase=-1;
-    buildKey(); feed.innerHTML='';
-    heatCells.forEach(c=>c.className=''); vrfCells.forEach(b=>{b.className='';b.textContent='··';});
-    leakVal.textContent='··';leakVal.classList.remove('noise');leakMeta.textContent='a la espera de una muestra…';
-    winBar.style.width='0';winPct.textContent='0%';gpill.classList.remove('fire');
-    sSamp.textContent='0';sRate.textContent='0';sBytes.textContent='0';sTime.innerHTML='0.0<em>s</em>';
-    posLbl.textContent='#0'; realKey.textContent='oculto hasta terminar';
-    renderVotes(); leadBadge.className='badge no'; leadBadge.textContent='a la espera'; leadSay.textContent='lanza el ataque para ver la votación'; leadBig.textContent='0x··'; leadBig.classList.add('noise');
-    linkV.classList.remove('on');linkA.classList.remove('on');
-    pVic.classList.remove('live');pAtk.classList.remove('live');pBus.classList.remove('live');
-    if(!mit){ narr.classList.remove('ok'); narrNo.textContent='·'; narrT.textContent='Pulsa «Lanzar ataque» para empezar'; narrD.textContent='Verás cada fase del robo, en lenguaje llano, mientras la clave se reconstruye byte a byte.'; }
-    else setNarr(0);
-    const r=$('#run'); r.disabled=false; r.textContent='▶ Lanzar ataque';
-    keyCells[0]&&keyCells[0].classList.add('cur');
-    log('<span class="d">atacante listo · objetivo: '+SECRETS[secKind].label+'. Pulsa «Lanzar ataque».</span>');
+    running=false; stage.classList.remove('running'); cancelAnimationFrame(raf); raf=null; done=false;
+    pos=0; samples=0; bytesGot=0; elapsed=0; lastTs=0; rateT=0; rateS=0; logT=0; got=[];
+    votes=new Int32Array(256); posSamples=0; winVal=-1; winConf=0; stepPhase=-1; forcedPos=-1;
+    buildSecret();
+    feed.innerHTML=''; flushHeat(); setPhase(-1); resetWindow(false);
+    regVal.textContent='··'; leakVal.textContent='··'; leakVal.classList.add('noise'); leakMeta.textContent='a la espera de una muestra…';
+    kstat.textContent='0 / '+SECRET.length; keyPanel.classList.remove('done'); keyBadge.hidden=true;
+    progress.style.width='0'; progress.classList.remove('done');
+    keyCells[0].classList.add('cur');
+    sRate.textContent='0'; updateStats(); renderVotes(); updateVrf();
+    runBtn.innerHTML='▶ Lanzar ataque <span class="k">espacio</span>'; runBtn.classList.remove('pause');
+    status('idle');
+    log(`<span class="d">atacante listo · objetivo: ${S.label}</span>`);
+    updateSay();
   }
 
-  $('#run').onclick=()=>{
-    if(running){ running=false; cancelAnimationFrame(raf); raf=null; $('#run').textContent='▶ Reanudar'; return; }
-    if(pos>=SECRET.length) fullReset();
-    running=true; $('#run').textContent='⏸ Pausar';
-    if(!feed.textContent.includes('calibrado')) log('<span class="d">[*] Flush+Reload calibrado · umbral hit ≈ 80 ciclos</span>');
-    t0=0; raf=requestAnimationFrame(tick);
-  };
+  function setMit(on){
+    if(on===mit) return;
+    mit=on; mitChk.checked=on;
+    stage.classList.toggle('mitigated',mit); mitBox.classList.toggle('on',mit);
+    mitState.textContent='microcódigo: '+(mit?'ON':'OFF');
+    p3.classList.toggle('mitig',mit); p3t.textContent=mit?P3.tm:P3.t; p3d.textContent=mit?P3.dm:P3.d;
+    gpillT.textContent=mit?'✂ gather serializado':'vpgatherdd → ymm2';
+    linkA.classList.toggle('on',phase===3&&!mit);
+    // los votos acumulados antes del parche no cuentan: se empieza de cero
+    votes=new Int32Array(256); posSamples=0; winVal=-1; winConf=0;
+    if(!done){ renderVotes(); if(!running) flushHeat(); }
+    log(mit?'<span class="y">[mitigación ON] gather serializado</span>':'<span class="y">[mitigación OFF] el reenvío vuelve a ser posible</span>');
+    updateSay();
+  }
+  function pickSecret(kind){
+    if(!SECRETS[kind]) return;
+    secKind=kind;
+    $$('#secSeg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.sec===kind?'true':'false'));
+    fullReset();
+  }
+  function setSpeed(v){ speed=Math.max(1,Math.min(10,v)); $('#speed').value=speed; }
+
+  // ---- capa de código ----
+  const CODE_FOR_PHASE=[0,4,1,2,3];
+  function selectTab(i){ tabs.forEach((t,j)=>t.setAttribute('aria-selected',j===i?'true':'false')); panes.forEach((p,j)=>p.classList.toggle('show',j===i)); }
+  function openCode(){ selectTab(phase>=0?CODE_FOR_PHASE[phase]:2); codeov.classList.add('show'); stage.classList.add('codeon'); }
+  function closeCode(){ codeov.classList.remove('show'); stage.classList.remove('codeon'); }
+  function toggleCode(){ codeov.classList.contains('show')?closeCode():openCode(); }
+  tabs.forEach((t,i)=>t.onclick=()=>selectTab(i));
+  $('#codeClose').onclick=closeCode; $('#codeBtn').onclick=toggleCode;
+
+  // ---- controles ----
+  runBtn.onclick=toggleRun;
+  $('#step').onclick=step;
   $('#reset').onclick=fullReset;
   $('#speed').oninput=e=>{speed=+e.target.value;};
-  $('#secSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;
-    $$('#secSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
-    secKind=b.dataset.sec; SECRET=SECRETS[secKind].bytes.slice();
-    vrf.style.display=secKind==='aes'?'':'none'; fullReset();};
-  const mitBox=$('#mitBox'), mitState=$('#mitState');
-  $('#mit').onchange=e=>{mit=e.target.checked; mitBox.classList.toggle('on',mit);
-    mitState.textContent='microcódigo: '+(mit?'ON':'OFF'); mbanner.classList.toggle('show',mit);
-    gpill.style.opacity=mit?'.25':''; setNarr(lastPhase<0?0:lastPhase);
-    if(mit) log('<span class="y">[mitigación]</span> microcódigo serializa gather · reenvío transitorio bloqueado');};
+  $('#speed').onchange=e=>e.target.blur();
+  $('#secSeg').onclick=e=>{const b=e.target.closest('button'); if(b) pickSecret(b.dataset.sec);};
+  mitChk.onchange=e=>setMit(e.target.checked);
+  // tras un clic, el foco no se queda en el botón (si no, «espacio» lo pulsaría otra vez)
+  document.addEventListener('click',e=>{const b=e.target.closest('button'); if(b) b.blur();});
 
-  buildKey(); fullReset();
+  addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.metaKey||e.altKey) return;
+    const k=e.key;
+    if(k===' '){ e.preventDefault(); toggleRun(); }
+    else if(k==='ArrowRight'||k==='PageDown'){ e.preventDefault(); step(); }
+    else if(k==='m'||k==='M'){ setMit(!mit); }
+    else if(k==='r'||k==='R'){ fullReset(); }
+    else if(k==='1'||k==='2'||k==='3'){ pickSecret(['aes','pin','word'][+k-1]); }
+    else if(k==='c'||k==='C'){ toggleCode(); }
+    else if(k==='+'||k==='='){ setSpeed(speed+1); }
+    else if(k==='-'){ setSpeed(speed-1); }
+    else if(k==='f'||k==='F'){ document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{}); }
+    else if(k==='Escape'){ closeCode(); }
+  });
+  addEventListener('keyup',e=>{ if(e.key===' ') e.preventDefault(); });
+
+  // ayuda flotante: se oculta tras unos segundos sin actividad
+  let hintT; const hint=$('#hint');
+  function poke(){ hint.style.opacity='1'; clearTimeout(hintT); hintT=setTimeout(()=>hint.style.opacity='0',3200); }
+  addEventListener('mousemove',poke); addEventListener('keydown',poke); poke();
+
+  fullReset();
 })();
 </script>
 </body>

@@ -4,8 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Downfall — Trabajo</title>
-<meta name="description" content="Trabajo sobre Downfall (CVE-2022-40982 / Gather Data Sampling): presentación, simulador interactivo y documentación. Estilo visual xpaze.es.">
+<meta name="theme-color" content="#05070c">
+<meta name="description" content="Trabajo sobre Downfall (CVE-2022-40982 / Gather Data Sampling): presentación, simulador interactivo y documentación.">
 <style>
+/* ============ Tipografía (Mona Sans + IBM Plex Mono, autoalojadas) ============ */
 @font-face{font-family:"Mona Sans";font-style:normal;font-weight:300 900;font-stretch:75% 125%;font-display:swap;
   src:url(fonts/monasans-300-900-latin.woff2) format("woff2");
   unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -19,107 +21,175 @@
   src:url(fonts/ibmplexmono-500-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF,U+FFFD}
 @font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;
   src:url(fonts/ibmplexmono-500-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1EFF,U+2020,U+2113,U+2C60-2C7F,U+A720-A7FF}
+
+/* ============ Tema NICS (el mismo que presentacion.html) ============ */
 :root{
-  --paper:#f4f3ef; --paper2:#ebe9e3; --card:#fbfaf7; --ink:#141414; --ink2:#3a3936; --muted:#6e6c66;
-  --line:#1414141a; --line2:#1414142e;
-  --green:#44d742; --green-ink:#1c8a2c; --green-soft:#44d74224;
-  --amber:#d97706; --red:#e5484d; --red-ink:#c3363b; --red-soft:#e5484d1f;
+  --paper:#0b0e16; --paper2:#161b28; --card:#10141e; --ink:#eef1f7; --ink2:#c1c8d6; --muted:#7d8699;
+  --line:#ffffff14; --line2:#ffffff26;
+  --violet:#b57bf5; --violet-ink:#c9a4f8; --violet-soft:#b57bf52a;
+  --green:#2dd4a0; --green-ink:#4fe0b2; --green-soft:#2dd4a028;
+  --amber:#f0a93a; --amber-soft:#f0a93a26;
+  --blue:#6ea8fe;
   --font:"Mona Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   --ease:cubic-bezier(.22,1,.36,1);
+  color-scheme:dark;
 }
-@media (prefers-color-scheme:dark){:root{
-  --paper:#16130f; --paper2:#1d1a15; --card:#201c16; --ink:#f0ece4; --ink2:#cfc8bd; --muted:#9a9388;
-  --line:#ffffff17; --line2:#ffffff2e; --green-ink:#6fc98e; --red-ink:#ee8a5c;
-}}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--paper);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased;min-height:100vh;
-  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
-  background-size:60px 60px;font-size:16px;line-height:1.5}
+body{background:#05070c;color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased;min-height:100vh;
+  font-size:17px;line-height:1.5}
+/* fondo: degradado + anillos concéntricos arriba a la derecha, como las diapositivas */
+.bg{position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(circle at 86% 22%, transparent 0 150px, #b57bf514 150px 152px, transparent 153px),
+    radial-gradient(circle at 86% 22%, transparent 0 250px, #ffffff0f 250px 252px, transparent 253px),
+    radial-gradient(circle at 86% 22%, transparent 0 360px, #ffffff0b 360px 362px, transparent 363px),
+    radial-gradient(circle at 86% 22%, transparent 0 480px, #ffffff09 480px 482px, transparent 483px),
+    radial-gradient(130% 120% at 72% -10%,#141a29,#070a11 60%)}
+
 @keyframes rise{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
 @keyframes lineUp{from{transform:translateY(112%)}to{transform:none}}
 .rise{animation:rise .8s var(--ease) both;animation-delay:calc(var(--i,0)*80ms + 80ms)}
-@media (prefers-reduced-motion:reduce){.rise{animation:none}.ln>span{transform:none}}
-.wrap{max-width:1120px;margin:0 auto;padding:clamp(56px,10vh,100px) max(20px,5vw) 70px;display:flex;flex-direction:column;gap:32px}
-.kicker{display:inline-flex;align-items:center;gap:10px;font:500 14px/1 var(--mono);color:var(--ink2)}
-.kicker::before{content:"+";color:var(--green-ink);font-size:18px;font-weight:600}
-.kicker b{color:var(--ink)}
-h1{font-family:var(--font);font-weight:780;font-stretch:84%;letter-spacing:-.045em;line-height:.88;
-  font-size:clamp(68px,13vw,160px);margin-top:14px}
-h1 .ln{display:block;overflow:hidden;padding-bottom:.03em}
-h1 .ln>span{display:block;animation:lineUp .9s var(--ease) both}
-.lead{font-size:clamp(18px,2.3vw,24px);line-height:1.5;color:var(--ink2);max-width:66ch;text-wrap:pretty}
-.lead .mono{font-family:var(--mono);color:var(--red-ink)} .lead strong{color:var(--ink);font-weight:700}
-.chips{display:flex;flex-wrap:wrap;gap:8px;list-style:none}
-.chips li{padding:7px 14px;border:1px solid var(--line2);border-radius:999px;font:500 13px var(--mono);color:var(--ink2);background:#fbfaf7aa}
-.chips li.hi{background:var(--red-soft);border-color:#e5484d55;color:var(--red-ink)}
+@media (prefers-reduced-motion:reduce){.rise,.ln>span,.ecg,.live{animation:none!important}}
+
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(20px,5vw) 70px;display:flex;flex-direction:column;gap:44px}
+
+/* ============ barra superior (como el chrome de las diapositivas) ============ */
+.top{max-width:1240px;margin:0 auto;padding:34px max(20px,5vw) 0;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{display:inline-flex;align-items:center;gap:11px;font-weight:760;font-stretch:90%;font-size:21px;letter-spacing:-.02em;color:var(--ink);text-decoration:none}
+.brand .m{width:26px;height:26px;border-radius:7px;background:conic-gradient(from 210deg,#b57bf5,#6ea8fe,#2dd4a0,#b57bf5);
+  display:grid;place-items:center;color:#fff;font-size:14px}
+.top .sec{font:500 14px var(--mono);color:var(--muted)}
+.top nav{margin-left:auto;display:flex;gap:8px}
+.top nav a{font:500 13px var(--mono);color:var(--ink2);text-decoration:none;border:1px solid var(--line2);background:#ffffff0a;
+  border-radius:999px;padding:6px 13px;transition:.25s}
+.top nav a:hover{border-color:#b57bf566;color:var(--violet-ink)}
+
+/* ============ portada ============ */
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;min-height:min(640px,calc(100vh - 120px));padding-top:24px}
+@media (max-width:920px){.hero{grid-template-columns:1fr;min-height:0;padding-top:40px}}
+.kicker{display:block;font:500 13.5px/1.6 var(--mono);text-transform:uppercase;letter-spacing:.2em;color:var(--muted)}
+.kicker b{color:var(--ink2);font-weight:500}
+h1{font-weight:780;font-stretch:86%;letter-spacing:-.045em;line-height:.9;font-size:clamp(76px,9.5vw,132px);margin-top:18px}
+h1 .ln{display:block;overflow:hidden;padding-bottom:.05em}
+h1 .ln>span{display:block;animation:lineUp .9s var(--ease) both;animation-delay:calc(var(--i,0)*90ms + 150ms)}
+.lead{font-size:clamp(18px,2vw,22px);line-height:1.5;color:var(--ink2);max-width:56ch;margin-top:26px;text-wrap:pretty}
+.lead strong{color:var(--ink);font-weight:700}
+.mono{font-family:var(--mono);font-weight:500}
+.violet{color:var(--violet-ink)}
+.chips{display:flex;flex-wrap:wrap;gap:9px;list-style:none;margin-top:24px}
+.chips li{border:1px solid var(--line2);background:#ffffff0a;border-radius:999px;padding:7px 14px;font:500 13.5px var(--mono);color:var(--ink2)}
+.chips li.on{background:var(--violet-soft);border-color:#b57bf566;color:var(--violet-ink)}
+.team{font:500 14px/1.6 var(--mono);color:var(--muted);margin-top:22px}
+.team b{color:var(--ink2);font-weight:500}
+
+/* monitor de fuga (igual que la portada de la presentación) */
+.monitor{background:#0e131fdd;border:1px solid #b57bf53a;border-radius:26px;padding:20px 22px 16px;box-shadow:0 44px 90px -46px #000c}
+.monitor .bar{display:flex;align-items:center;gap:10px;font:500 14px var(--mono);color:var(--ink)}
+.live{width:9px;height:9px;border-radius:50%;background:var(--violet);box-shadow:0 0 0 4px var(--violet-soft);animation:pulse 1.6s var(--ease) infinite;flex:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 var(--violet-soft)}70%{box-shadow:0 0 0 7px #b57bf500}100%{box-shadow:0 0 0 0 #b57bf500}}
+.monitor .tag{margin-left:auto;font:500 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
+  border:1px solid var(--line);border-radius:999px;padding:3px 9px}
+.scope{height:150px;margin:14px 0 6px;border-radius:14px;border:1px solid #b57bf524;overflow:hidden;
+  background:linear-gradient(#b57bf510,#b57bf505),repeating-linear-gradient(90deg,#b57bf514 0 1px,transparent 1px 22px),
+    repeating-linear-gradient(#b57bf514 0 1px,transparent 1px 22px),#0a0f1a}
+.scope svg{width:100%;height:100%;display:block}
+.ecg{fill:none;stroke:var(--violet);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:900;animation:ecg 3.6s linear infinite}
+@keyframes ecg{to{stroke-dashoffset:-900px}}
+.mrows{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:10px}
+.mrows>div{background:#0e131f;padding:11px 14px}
+.mrows small{display:block;font:500 11px var(--mono);color:var(--muted)}
+.mrows b{font-weight:760;font-stretch:88%;font-size:23px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.mrows em{color:var(--muted);font-size:13px;margin-left:3px;font-style:normal}
+.keyfeed{margin-top:12px;display:flex;align-items:center;gap:10px;font:500 13px var(--mono);color:var(--muted)}
+.keyfeed .k{letter-spacing:.05em;color:var(--violet-ink);font-variant-numeric:tabular-nums}
+
+/* ============ accesos (estilo índice de la presentación) ============ */
+.eyebrow{font:500 13px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-@media (max-width:720px){.cards{grid-template-columns:1fr}}
-.cardlink{display:flex;flex-direction:column;gap:12px;padding:28px;border:1px solid var(--line);border-radius:22px;background:var(--card);
+@media (max-width:760px){.cards{grid-template-columns:1fr}.cardlink{grid-template-columns:1fr;padding:24px}.cardlink .no{grid-row:auto;font-size:40px}}
+.cardlink{display:grid;grid-template-columns:auto 1fr;gap:6px 22px;padding:28px 30px;border:1px solid var(--line);border-radius:22px;background:var(--card);
   text-decoration:none;color:inherit;transition:transform .35s var(--ease),box-shadow .35s,border-color .3s;position:relative;overflow:hidden}
-.cardlink::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 100% at 100% 0,var(--red-soft),transparent 60%);opacity:0;transition:opacity .35s}
-.cardlink:hover{transform:translateY(-4px);box-shadow:0 30px 60px -34px #0006;border-color:#e5484d55}
+.cardlink::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 100% at 100% 0,var(--violet-soft),transparent 60%);opacity:0;transition:opacity .35s}
+.cardlink:hover{transform:translateY(-4px);box-shadow:0 30px 60px -34px #000c;border-color:#b57bf566}
 .cardlink:hover::after{opacity:1}
-.cardlink .ic{width:42px;height:42px;border-radius:12px;background:var(--paper2);border:1px solid var(--line);display:grid;place-items:center;font-size:21px;color:var(--red-ink)}
-.cardlink h2{font-family:var(--font);font-size:30px;font-weight:720;font-stretch:90%;letter-spacing:-.025em}
-.cardlink p{color:var(--muted);font-size:15.5px;line-height:1.5}
-.cardlink p .mono{font-family:var(--mono)}
-.cardlink .go{margin-top:auto;font:600 14px var(--mono);color:var(--red-ink);display:inline-flex;align-items:center;gap:7px}
-.block{display:flex;flex-direction:column;gap:12px}
+.cardlink .no{grid-row:span 4;font-weight:780;font-stretch:86%;font-size:52px;letter-spacing:-.04em;line-height:.9;color:var(--violet-ink)}
+.cardlink h2{font-size:32px;font-weight:740;font-stretch:90%;letter-spacing:-.025em;line-height:1.05}
+.cardlink p{color:var(--muted);font-size:16px;line-height:1.5}
+.cardlink .go{margin-top:6px;font:500 14px var(--mono);color:var(--violet-ink)}
+.cardlink.green .no,.cardlink.green .go{color:var(--green-ink)}
+.cardlink.green:hover{border-color:#2dd4a066}
+.cardlink.green::after{background:radial-gradient(120% 100% at 100% 0,var(--green-soft),transparent 60%)}
+.keys{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px;font:500 12px var(--mono);color:var(--muted)}
+.kbd{font:500 11.5px var(--mono);background:#ffffff12;border:1px solid var(--line2);border-radius:5px;padding:2px 7px;color:var(--ink2)}
+
 .docs{display:flex;flex-wrap:wrap;gap:10px}
 .docs a{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border:1px solid var(--line2);border-radius:999px;
-  text-decoration:none;color:var(--ink2);font:500 14px var(--mono);background:var(--card);transition:.25s}
-.docs a:hover{border-color:var(--red-ink);color:var(--red-ink);transform:translateY(-2px)}
-.note{font-size:14px;color:var(--ink2);border-left:3px solid var(--amber);background:#d977061a;border-radius:10px;padding:12px 16px;max-width:66ch;line-height:1.5}
-.note b{color:var(--ink)}
+  text-decoration:none;color:var(--ink2);font:500 14px var(--mono);background:#ffffff0a;transition:.25s}
+.docs a:hover{border-color:#b57bf566;color:var(--violet-ink);transform:translateY(-2px)}
+
+.note{font-size:15px;color:var(--ink2);border:1px solid #f0a93a55;background:var(--amber-soft);border-radius:16px;padding:14px 20px;max-width:72ch;line-height:1.55}
+.note b{color:var(--amber)}
 .foot{font:500 13px var(--mono);color:var(--muted);border-top:1px solid var(--line);padding-top:20px}
-.foot a{color:var(--red-ink);text-decoration:none}
-.eyebrow{font:500 13px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.live{display:inline-flex;align-items:center;gap:12px;align-self:flex-start;border:1px solid var(--line2);background:var(--card);
-  border-radius:999px;padding:9px 16px;font:500 14px var(--mono);color:var(--ink2);box-shadow:0 14px 30px -24px #0005;flex-wrap:wrap}
-.live .dot{width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px var(--red-soft);animation:lp 1.6s var(--ease) infinite}
-@keyframes lp{0%{box-shadow:0 0 0 0 var(--red-soft)}70%{box-shadow:0 0 0 7px #e5484d00}100%{box-shadow:0 0 0 0 #e5484d00}}
-.live .lab{color:var(--muted)}
-.live .feed{color:var(--red-ink);letter-spacing:.1em;min-width:16ch}
-.live .tag{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em;border-left:1px solid var(--line2);padding-left:12px}
+.foot a{color:var(--violet-ink);text-decoration:none}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="block">
-    <div class="kicker rise"><b>Vulnerabilidades de hardware</b> · exposición</div>
-    <h1><span class="ln"><span>Downfall</span></span></h1>
-  </div>
+<div class="bg" aria-hidden="true"></div>
 
-  <p class="lead rise" style="--i:1">Cómo la instrucción <span class="mono">gather</span> de los procesadores Intel
-  filtra datos de otros usuarios durante la ejecución especulativa — <strong>Gather Data Sampling (CVE-2022-40982)</strong>.</p>
+<header class="top rise">
+  <a class="brand" href="index.html"><span class="m">◢</span>Downfall</a>
+  <span class="sec">Vulnerabilidades de hardware · Grupo D</span>
+  <nav><a href="presentacion.html">Presentación</a><a href="simulador.html">Simulador</a></nav>
+</header>
 
-  <ul class="chips rise" style="--i:2">
-    <li class="hi">CVE-2022-40982</li><li>CVSS 6.5</li><li>Intel 6.ª–11.ª gen</li><li>USENIX Security 2023</li><li>Daniel Moghimi</li>
-  </ul>
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <div class="kicker rise"><b>Vulnerabilidades de hardware</b> · exposición</div>
+      <h1><span class="ln" style="--i:1"><span>Down</span></span><span class="ln" style="--i:2"><span>fall.</span></span></h1>
+      <p class="lead rise" style="--i:3"><strong>Gather Data Sampling</strong> — cómo la instrucción
+      <span class="mono violet">gather</span> de Intel filtra datos de otros usuarios durante la ejecución especulativa.</p>
+      <ul class="chips rise" style="--i:4">
+        <li class="on">CVE-2022-40982</li><li>CVSS 6.5</li><li>Intel 6.ª–11.ª gen</li><li>USENIX Security 2023</li><li>Daniel Moghimi · Google</li>
+      </ul>
+      <p class="team rise" style="--i:5"><b>Grupo D</b> · Gabriela · Lara · Amelia · Nikhil</p>
+    </div>
 
-  <div class="live rise" style="--i:3" aria-hidden="true">
-    <span class="dot"></span><span class="lab">fuga en directo · clave AES →</span>
-    <span class="feed" id="leak">·· ·· ·· ·· ·· ·· ·· ··</span>
-    <span class="tag">simulada</span>
-  </div>
+    <div class="monitor rise" style="--i:3" aria-hidden="true">
+      <div class="bar"><span class="live"></span> Fuga en directo · núcleo compartido <span class="tag">simulada</span></div>
+      <div class="scope"><svg viewBox="0 0 440 150" preserveAspectRatio="none"><path class="ecg" id="ecgpath"/></svg></div>
+      <div class="mrows">
+        <div><small>Muestras / s</small><b id="m-samp">0</b></div>
+        <div><small>Bytes robados</small><b><span id="m-bytes">0</span><em>/ 16</em></b></div>
+        <div><small>Canal</small><b style="font-size:18px">Flush+Reload</b></div>
+        <div><small>Umbral hit</small><b style="font-size:18px">~80<em>ciclos</em></b></div>
+      </div>
+      <div class="keyfeed">clave AES →<span class="k" id="m-key">·· ·· ·· ·· ·· ·· ·· ··</span></div>
+    </div>
+  </section>
 
-  <div class="cards rise" style="--i:4">
-    <a class="cardlink" href="presentacion.html">
-      <span class="ic">▣</span>
-      <h2>Presentación</h2>
-      <p>24 diapositivas interactivas: qué es, a qué afecta, cómo funciona, el código del exploit, demo en vivo, resultados y mitigaciones. Teclas ◂ ▸ · F · N · O.</p>
-      <span class="go">Ver la presentación →</span>
-    </a>
-    <a class="cardlink" href="simulador.html">
-      <span class="ic">◑</span>
-      <h2>Simulador</h2>
-      <p>El atacante reconstruye una clave AES byte a byte: ventana transitoria, fuga de <span class="mono">gather</span>, mapa de caché Flush+Reload, votación convergente e interruptor de mitigación.</p>
-      <span class="go">Abrir el simulador →</span>
-    </a>
-  </div>
+  <section class="rise" style="--i:6">
+    <div class="eyebrow">Material de la exposición</div>
+    <div class="cards">
+      <a class="cardlink" href="presentacion.html">
+        <span class="no">01</span>
+        <h2>Presentación</h2>
+        <p>24 diapositivas: qué es, a qué afecta, cómo funciona, el código del exploit, la demo, los resultados y las mitigaciones.</p>
+        <span class="keys"><span class="kbd">◂ ▸</span> navegar <span class="kbd">F</span> pantalla <span class="kbd">N</span> notas <span class="kbd">O</span> índice</span>
+        <span class="go">Ver la presentación →</span>
+      </a>
+      <a class="cardlink green" href="simulador.html">
+        <span class="no">02</span>
+        <h2>Simulador</h2>
+        <p>El atacante reconstruye un secreto byte a byte. Se recorre fase a fase para explicarlo y luego se lanza en automático, con y sin mitigación.</p>
+        <span class="keys"><span class="kbd">espacio</span> lanzar <span class="kbd">→</span> paso a paso <span class="kbd">M</span> mitigación</span>
+        <span class="go">Abrir el simulador →</span>
+      </a>
+    </div>
+  </section>
 
-  <div class="block rise" style="--i:4">
+  <section class="rise" style="--i:7">
     <div class="eyebrow">Documentación</div>
     <div class="docs">
       <a href="documentacion.md">◇ documentacion.md</a>
@@ -128,22 +198,36 @@ h1 .ln>span{display:block;animation:lineUp .9s var(--ease) both}
       <a href="presentacion.pdf">▧ presentacion.pdf</a>
       <a href="README.md">▤ README.md</a>
     </div>
-  </div>
+  </section>
 
-  <p class="note rise" style="--i:5"><b>Simulación didáctica.</b> Reproduce el mecanismo de una vulnerabilidad pública y mitigada desde 2023;
+  <p class="note rise" style="--i:8"><b>Simulación didáctica.</b> Reproduce el mecanismo de una vulnerabilidad pública y mitigada desde 2023;
   el valor residual se modela por software (Crucible) y no se extrae del silicio. Fines educativos.</p>
 
-  <div class="foot rise" style="--i:6">Fuente principal: <a href="https://downfall.page/">downfall.page</a> (Moghimi, USENIX 2023) · Intel INTEL-SA-00828.</div>
-</div>
+  <div class="foot rise" style="--i:9">Fuente principal: <a href="https://downfall.page/">downfall.page</a> (Moghimi, USENIX Security 2023) · Intel INTEL-SA-00828.</div>
+</main>
+
 <script>
 (function(){
-  var el=document.getElementById('leak'); if(!el) return;
-  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){ el.textContent='ca fe ba be de ad c0 de'; return; }
-  var key=['ca','fe','ba','be','de','ad','c0','de'], n=0;
+  "use strict";
+  var path=document.getElementById('ecgpath');
+  if(path){
+    var d='M0 75', x=0;
+    while(x<920){ d+=' L'+(x+14)+' 75 L'+(x+22)+' 60 L'+(x+28)+' 84 L'+(x+33)+' 20 L'+(x+38)+' 120 L'+(x+44)+' 66 L'+(x+58)+' 75'; x+=88; }
+    path.setAttribute('d',d);
+  }
+  var KEY=['ca','fe','ba','be','de','ad','c0','de','13','37','f0','0d','a5','5a','00','ff'];
+  var mSamp=document.getElementById('m-samp'), mBytes=document.getElementById('m-bytes'), mKey=document.getElementById('m-key');
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    mSamp.textContent='48.213'; mBytes.textContent='16'; mKey.textContent=KEY.slice(0,8).join(' '); return;
+  }
+  var samp=0, bytes=0;
   setInterval(function(){
-    n=(n+1)%(key.length+3);
-    el.textContent=key.map(function(k,i){return i<n?k:'··';}).join(' ');
-  },430);
+    samp=Math.min(48213, samp+(900+Math.random()*1400|0));
+    mSamp.textContent=samp.toLocaleString('es');
+    if(Math.random()<.5 && bytes<16){ bytes++; mBytes.textContent=bytes; }
+    mKey.textContent=KEY.slice(0,8).map(function(k,i){return i<bytes?k:'··';}).join(' ');
+    if(bytes>=16){ samp=0; bytes=0; }
+  },520);
 })();
 </script>
 </body>

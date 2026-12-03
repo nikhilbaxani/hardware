@@ -137,17 +137,21 @@ modela por software, no se extrae del silicio. Amelia, ¿cómo se arregla esto?�
    Así, si el enlace falla, tiras de la pestaña.
 2. En la diapositiva 19, pulsa **«Abrir simulador (en vivo)»** (se abre en pestaña
    nueva).
-3. Deja **Clave AES-128** y velocidad media. Pulsa **▶ Lanzar ataque**. Narra
-   mientras corre: «la víctima cifra → `gather` filtra el residual → Flush+Reload →
-   y la clave se reconstruye byte a byte». Señala el **mapa de caché**, la
-   **votación** y la **terminal**.
-4. Cuando lleve varios bytes, **activa el interruptor "Mitigación (microcódigo)"**.
-   Remata: «ahora todo es ruido, ningún byte domina, la clave **no** converge. Eso
-   es lo que hace el parche.»
-5. *(Opcional, si sobra tiempo)* cambia el secreto a **"Palabra"** para enseñar que
-   lee memoria real distinta, no una constante.
-6. Vuelve a la pestaña de la presentación y continúa.
-7. **Plan B** si no hay internet/fallan las fuentes: usad la animación de la propia
+3. Pulsa **F** (pantalla completa). Deja **Clave AES** y velocidad media.
+   Pulsa **→** cinco veces para recorrer **una muestra fase a fase**; la columna
+   izquierda resalta cada paso y su línea de código. Narra: «flush → la víctima
+   deja su clave en el VRF → se abre la ventana transitoria → `gather` me da el
+   residual → reload: un voto».
+4. Pulsa **espacio** para lanzar el ataque completo: «esto, miles de veces». Señala
+   el **mapa de caché**, la **votación** y la **clave** que se completa byte a byte.
+5. Cuando lleve varios bytes, pulsa **M** (mitigación). Remata: «ahora todo es
+   ruido, ningún byte domina, la clave **no** converge. Eso es lo que hace el
+   parche.»
+6. *(Opcional, si sobra tiempo)* pulsa **M** otra vez (quita la mitigación), **3**
+   (secreto "Palabra") y **espacio**
+   para enseñar que lee memoria distinta, no una constante. **C** muestra el código.
+7. Vuelve a la pestaña de la presentación y continúa.
+8. **Plan B** si no hay internet/fallan las fuentes: usad la animación de la propia
    diapositiva 19, o una captura/vídeo grabado del simulador.
 
 ---
