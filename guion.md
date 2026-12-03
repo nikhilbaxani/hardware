@@ -165,14 +165,15 @@ lo único que ataca la raíz. ¿El coste? Hasta un 50 % según Intel, y entre un
 es mala idea, porque hasta un `memcpy` mueve datos por esos registros. Quitar
 Hyper-Threading ayuda, pero no basta.»
 
-**Dp. 21 · Resultados.** «Nuestros resultados tienen dos partes. A la izquierda, el
-simulador: al cambiar el secreto de la víctima cambia el byte recuperado, los dos
-por encima del 99 %, lo que prueba que se lee memoria real y no una constante. Ojo:
-nuestro equipo de referencia es un Meteor Lake, que **no** es vulnerable, así que
-esto demuestra el **mecanismo**, no una fuga de silicio. A la derecha, lo que medimos
-en las máquinas reales del grupo: el estado de la mitigación en cada portátil y,
-donde hay un equipo afectado, el coste del parche.»
-*(Rellenad esta tabla antes de la entrega con los scripts del anexo.)*
+**Dp. 21 · Resultados.** «Nuestros resultados vienen del simulador Crucible. Al
+cambiar el secreto de la víctima cambia el byte recuperado, los dos por encima del
+99 %, lo que prueba que se lee memoria real y no una constante. Y abajo, el
+**control negativo**: comprobar que cuando el ataque no debería funcionar, no
+funciona. Con la víctima parada, el secreto no aparece ni una vez en más de 35 000
+lecturas; solo sale `00`, el buffer vacío. Con la mitigación activa no llega nada,
+solo ruido. Así descartamos que salga por casualidad. Ojo: nuestro equipo de
+referencia es un Meteor Lake, que **no** es vulnerable, así que esto demuestra el
+**mecanismo**, no una fuga de silicio.»
 
 **Dp. 22 · Divulgación.** «La divulgación fue responsable: Moghimi avisó a Intel en
 agosto de 2022 y hubo casi un año de embargo. En agosto de 2023 se publicó todo a la
@@ -203,6 +204,11 @@ es ideal. Gracias. ¿Alguna pregunta?»
 - **¿Por qué cuesta tanto rendimiento el parche?** → *Amelia.* Añade una
   serialización tras `gather`; solo se nota si la carga usa mucho `gather` (HPC,
   IA).
+- **¿Cómo sabéis que el byte no sale por casualidad?** → *Nikhil.* Por el control
+  negativo (dp. 21). Probar con `0x3d` además de `0xca` no lo es: es otra prueba en
+  la que el ataque funciona. El control es parar la víctima o activar la mitigación
+  simulada: entonces el secreto sale 0 veces (de 35 211 y de 105 lecturas). Con la
+  víctima parada domina `00`, que es el buffer vacío, no el secreto.
 - **¿Lo habéis probado en una máquina afectada?** → *Nikhil/Amelia.* Según lo que os
   salga con los scripts; si ninguna lo es, decidlo claramente (mecanismo +
   inventario de estado, sin medida de coste propia).
@@ -215,6 +221,6 @@ es ideal. Gracias. ¿Alguna pregunta?»
   fuentes de la carpeta `fonts/`).
 - [ ] `simulador.html` **ya abierto** en una pestaña, probado antes.
 - [ ] Presentación en **pantalla completa** (tecla **F**); notas del orador con **N**.
-- [ ] Tabla de **Resultados (dp. 21)** rellenada con vuestros equipos.
+- [ ] Repasar el **control negativo** de la dp. 21: os lo pueden preguntar.
 - [ ] Un **plan B** para la demo (captura o vídeo) por si falla la red.
 - [ ] Ensayo con cronómetro: repartid para no pasaros del tiempo.

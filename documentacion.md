@@ -376,11 +376,31 @@ víctima**, no una constante del YAML. El ruido restante (<1 %) proviene del
 *prefetcher* en el Flush+Reload; el README de Crucible recomienda **desactivar los
 prefetchers** antes de los experimentos para reducirlo [11].
 
-> **Nota sobre el control negativo.** Usar `0x3d` en lugar de `0xca` **no** es un
-> control negativo: es otro caso positivo con otro secreto. Un control negativo
-> correcto consiste en **detener la víctima** (o activar la mitigación simulada) y
-> comprobar que **no aparece ningún byte dominante**. *(Pendiente de ejecutar y
-> añadir la salida.)*
+**Control negativo.** Repetir el ataque con `0x3d` es otro caso positivo, no un
+control. Para descartar que el byte salga "por casualidad" se ejecutó el mismo
+montaje en dos situaciones en las que el ataque **no** debería funcionar, con el
+secreto `0xca` en la memoria de la víctima y 45 s de captura en cada una:
+
+- **Víctima parada:** la víctima escribe el secreto y se queda en un bucle `pause`
+  sin volver a leerlo, así que nunca ejecuta la carga vectorial que llena el
+  `gds_buffer`.
+- **Mitigación simulada:** la víctima normal, pero con `emulate_gds: 0` en la
+  configuración, de modo que Crucible no reenvía ningún dato al `gather` del
+  atacante.
+
+| Situación | Byte dominante | Lecturas con `ca` |
+| --- | --- | --- |
+| Caso positivo (referencia, 45 s) | `ca` (98,7 %) | 34452 / 34895 |
+| Víctima parada | `00` (98,1 %) | **0** / 35211 |
+| Mitigación simulada | ninguno (máx. 5 / 105) | **0** / 105 |
+
+En los dos casos el secreto desaparece por completo. Con la víctima parada, el
+canal sigue funcionando al mismo ritmo que en el caso positivo (unas 35 000
+lecturas), pero lo que recupera es `00`, el contenido vacío del buffer, porque nada
+lo ha llenado. Con la mitigación no llega ningún dato al atacante y solo queda
+ruido de fondo. Junto con el cambio de `0xca` a `0x3d`, esto muestra que el byte
+recuperado depende de que la víctima acceda al secreto y de que exista el reenvío
+GDS (aquí simulado), y no del canal Flush+Reload por sí solo.
 
 **Cómo lanzarlo.**
 
@@ -393,6 +413,10 @@ prefetchers** antes de los experimentos para reducirlo [11].
 # Con víctima real instrumentada por PIN
 ./lab/demo-downfall-victim.sh 0xca 60     # domina 'ca'
 ./lab/demo-downfall-victim.sh 0x3d 45     # domina '3d'
+
+# Control negativo: no debe aparecer 'ca'
+./lab/control-negativo-downfall.sh victima-parada 45
+./lab/control-negativo-downfall.sh mitigacion 45
 ```
 
 ### 4.2 Medidas sobre máquinas reales del grupo
