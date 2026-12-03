@@ -1,0 +1,19 @@
+# Artefactos de compilación LaTeX (regenerables con latexmk)
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.ilg
+*.lof
+*.log
+*.lot
+*.nlo
+*.nls
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+# PDF de salida (se regenera; descomenta la línea para versionarlo)
+main.pdf

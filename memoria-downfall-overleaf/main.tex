@@ -1,0 +1,753 @@
+% !TEX program = lualatex
+% !BIB program = biber
+% ======================================================================
+%  Memoria - Downfall (CVE-2022-40982)  ·  Gather Data Sampling
+%  Plantilla TFG ETSI Informatica (UMA) - Mario Pascual Gonzalez (LPPL 1.3c)
+%
+%  >> Compilar con LuaLaTeX + Biber  (ver latexmkrc y README-PROYECTO.md).
+%  >> PORTADA y RESUMEN/ABSTRACT ELIMINADOS segun las normas del trabajo.
+%     (Los generadores de portada quedan comentados por si se desean.)
+% ======================================================================
+\documentclass[12pt,a4paper,twoside,openright]{book}
+
+%───────── Paquetes auxiliares ──────────────────────────────────────────
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\usepackage{csquotes}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{siunitx}
+\usepackage{amsmath,amssymb}
+\usepackage{listings}
+\usepackage{nomencl}
+\makenomenclature
+\usepackage[
+  backend=biber,
+  style=numeric,
+  sorting=none
+]{biblatex}
+\addbibresource{references.bib}
+
+%───────── Plantilla, portadas, contraportada ──────────────────────────
+% La plantilla define el estilo (fuentes Malacitana, titulos, entornos
+% `nota`/`teorema`, apendices `\umaappendix`, estilos de codigo, etc.).
+\usepackage{template/sty_files/template-TFGspanish-uma}
+
+% --- PORTADA ELIMINADA (normas del trabajo): no se cargan los cover styles.
+%     Para reactivarla, descomenta estas lineas y el bloque \Make...Cover.
+% \usepackage{template/sty_files/cotutor_cover-blueuma}
+% \usepackage{template/sty_files/cotutor_cover-whiteuma}
+
+\usepackage{template/sty_files/backcover-uma}
+
+% Numeracion de listados por capitulo (Listado X.Y), como el resto de floats.
+% El contador 'lstlisting' lo crea el paquete listings al iniciar el documento,
+% por eso diferimos \numberwithin con \AtBeginDocument.
+\AtBeginDocument{\numberwithin{lstlisting}{chapter}}
+
+%======================================================================
+\begin{document}
+
+% ──────────────────────────────────────────────────────────────────────
+%  SIN PORTADA NI RESUMEN (eliminados por las normas del trabajo).
+%  El documento comienza directamente por los indices.
+% ──────────────────────────────────────────────────────────────────────
+
+\frontmatter
+
+%────────────────────── Indices ────────────────────────────────────────
+\tableofcontents
+\listoffigures
+\listoftables
+
+%────────────────────── Nomenclatura ───────────────────────────────────
+\nomenclature{AVX2 / AVX-512}{Extensiones vectoriales de x86-64.}
+\nomenclature{gather / VPGATHER}{Instruccion que reune elementos dispersos de memoria en un registro vectorial.}
+\nomenclature{VRF}{\emph{Vector Register File}: banco de registros vectoriales interno.}
+\nomenclature{GDS / GVI}{\emph{Gather Data Sampling} / \emph{Gather Value Injection}.}
+\nomenclature{MDS}{\emph{Microarchitectural Data Sampling} (familia RIDL / ZombieLoad / Fallout).}
+\nomenclature{SMT}{\emph{Simultaneous Multithreading} (Hyper-Threading): dos hilos logicos por nucleo fisico.}
+\nomenclature{SGX}{\emph{Software Guard Extensions}: enclaves seguros de Intel.}
+\nomenclature{AES-NI}{Instrucciones de aceleracion de cifrado AES.}
+\nomenclature{CVSS}{\emph{Common Vulnerability Scoring System}: escala de severidad.}
+\nomenclature{Flush+Reload}{Canal lateral de cache basado en tiempos de acceso.}
+\nomenclature{Ventana transitoria}{Intervalo de ejecucion especulativa previo al descarte de resultados.}
+\nomenclature{Microcodigo}{Firmware de bajo nivel de la CPU, actualizable.}
+\nomenclature{MSR}{\emph{Model-Specific Register}: registro de control del procesador.}
+\printnomenclature
+
+\mainmatter
+
+% ======================================================================
+\chapter{Introducción}
+\label{cap:introduccion}
+
+\textbf{Downfall} es una vulnerabilidad de ejecución transitoria presentada por
+Daniel Moghimi en el 32.\textsuperscript{o} \emph{USENIX Security Symposium} (2023)
+\cite{r2,r3}. Afecta a los procesadores Intel Core de la 6.ª a la 11.ª generación y
+a los Xeon derivados de esas microarquitecturas \cite{r2,r5}. El fallo reside en la
+instrucción vectorial \texttt{gather} (AVX2/AVX-512): durante la ejecución
+especulativa, \texttt{gather} reenvía \emph{datos residuales del fichero de registros
+vectoriales (VRF) y de los buffers SIMD internos} a instrucciones dependientes, en
+lugar de los datos que debería cargar \cite{r2,r4,r9}. Un atacante local sin
+privilegios, que comparta el mismo núcleo físico que la víctima, puede capturar esos
+datos residuales mediante un canal lateral de caché (Flush+Reload) y reconstruir
+secretos ajenos: contraseñas, claves de cifrado o datos de otros procesos
+\cite{r2,r10}.
+
+El autor demostró la extracción de \textbf{claves AES de 128 y 256 bits de OpenSSL en
+segundos}, el espionaje de caracteres y la fuga de datos a través de fronteras de
+aislamiento que se consideraban sólidas: entre procesos, entre usuario y kernel,
+entre máquinas virtuales e incluso desde enclaves Intel SGX \cite{r2,r3}. Construir el
+ataque de principio a fin le llevó unas \textbf{dos semanas}, y solo requiere
+compartir el núcleo físico, algo habitual con multitarea apropiativa y SMT \cite{r2}.
+
+Intel publicó una actualización de \textbf{microcódigo} (INTEL-SA-00828) en agosto de
+2023 que bloquea el reenvío transitorio de \texttt{gather}; la contrapartida es una
+pérdida de rendimiento de \textbf{hasta el 50\,\%} en cargas intensivas en esa
+instrucción, según cifras que Intel comunicó a sus socios \cite{r2,r7}, con mediciones
+independientes de hasta ${\sim}39\,\%$ en ciertas pruebas \cite{r7,r8}.
+
+\begin{nota}
+\textbf{Severidad CVSS 6.5 (Media).} La puntuación deriva del vector
+\texttt{AV:L/AC:H/PR:L/UI:N/S:C/C:H/I:N/A:N}: acceso \textbf{local} (AV:L), complejidad
+de ataque \textbf{alta} (AC:H), privilegios \textbf{bajos} (PR:L), impacto \textbf{alto
+en confidencialidad} pero \textbf{nulo en integridad y disponibilidad}
+(C:H/I:N/A:N) y alcance \textbf{cambiado} (S:C, cruza fronteras de aislamiento)
+\cite{r1}. Aun siendo \enquote{Media}, el impacto práctico es alto por la ubicuidad del
+hardware y por la posibilidad de extraer claves criptográficas completas \cite{r2}.
+\end{nota}
+
+La estructura del resto de la memoria sigue el esquema de la ETSI: el
+\cref{cap:descripcion} detalla el mecanismo del ataque y su implementación; el
+\cref{cap:mitigaciones} enumera las mitigaciones y su impacto; el
+\cref{cap:resultados} analiza los resultados; y el \cref{cap:conclusiones} recoge las
+conclusiones. La \cref{tab:ficha} resume los datos esenciales de la vulnerabilidad.
+
+\begin{table}[htbp]
+\centering
+\caption{Ficha resumen de la vulnerabilidad Downfall.}
+\label{tab:ficha}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}l X@{}}
+\toprule
+Nombre & Downfall \\
+Técnicas & Gather Data Sampling (GDS) y Gather Value Injection (GVI) \\
+Identificador & CVE-2022-40982 \cite{r1} \\
+Aviso del fabricante & INTEL-SA-00828 \cite{r4} \\
+Severidad & CVSS 6.5 (Media) \cite{r1,r4} \\
+Descubridor & Daniel Moghimi (Google) \cite{r2,r3} \\
+Publicación & USENIX Security 2023 y Black Hat USA 2023 \cite{r2,r3} \\
+Notificación a Intel & 24 de agosto de 2022 \cite{r2} \\
+Divulgación pública & 8 de agosto de 2023 (presentaciones el 9--11); embargo de casi un año \cite{r2} \\
+Afectados & Intel Core 6.ª (Skylake) a 11.ª gen (Tiger/Rocket Lake) y Xeon derivados \cite{r2,r5} \\
+No afectados & Alder Lake y posteriores; no figuran AMD ni ARM \cite{r2,r5} \\
+Familia & Ejecución transitoria / muestreo microarquitectónico \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Relevancia}
+
+El propio autor sitúa Downfall como la tercera entrega de una saga de fugas
+especulativas: \textbf{Meltdown} (2018), \textbf{Fallout/MDS} (2019) y
+\textbf{Downfall} (2023), y afirma que \enquote{en esta trilogía, Downfall vuelve a
+derrotar todas las mitigaciones anteriores} \cite{r2}. Su alcance es amplio por dos
+motivos: el hardware afectado lleva en el mercado \textbf{desde 2015} (Skylake)
+---cerca de \textbf{ocho años} cuando se divulgó en 2023---, e Intel supera el
+\textbf{70\,\% del mercado de servidores} \cite{r2}.
+
+% ======================================================================
+\chapter{Descripción}
+\label{cap:descripcion}
+
+\section{Contexto: ejecución especulativa y canales laterales}
+
+Los procesadores Intel modernos combinan \textbf{ejecución fuera de orden} y
+\textbf{ejecución especulativa}: en lugar de detener el \emph{pipeline}, la CPU sigue
+ejecutando trabajo cuyos resultados quizá tenga que descartar. Ese breve intervalo entre
+que se ejecutan instrucciones especulativas y que la CPU descubre que debe anularlas se
+llama \textbf{ventana transitoria}, y se abre por \textbf{dos vías distintas}; la
+distinción es clave para clasificar cada ataque:
+
+\begin{itemize}
+  \item \textbf{Tipo Spectre (predicción errónea).} La CPU especula un camino tras una
+  bifurcación o un salto indirecto; si el predictor falla, los resultados se descartan.
+  Aquí la ventana nace de una \emph{predicción fallida}.
+  \item \textbf{Tipo Meltdown/MDS (fallo o \emph{assist}).} Una instrucción que
+  \textbf{falla} (una carga con una excepción pendiente) o que necesita una
+  \emph{microcode assist} sigue reenviando transitoriamente un dato a las instrucciones
+  dependientes \emph{antes} de que el fallo se resuelva y se anule el resultado. Aquí la
+  ventana nace de un \emph{fallo}, no de una predicción.
+\end{itemize}
+
+En ambos casos los resultados transitorios se descartan a nivel \textbf{arquitectónico}
+(no son visibles para el programa), pero sus \textbf{efectos secundarios en estructuras
+microarquitectónicas compartidas} (cachés, buffers) \textbf{persisten}. Esa divergencia
+entre el \textbf{estado arquitectónico} (lo que el programa ve) y el \textbf{estado
+microarquitectónico} (lo que ocurre dentro del silicio) es el fundamento de Spectre,
+Meltdown y de los ataques de muestreo de datos microarquitectónicos (MDS): RIDL,
+Fallout, ZombieLoad y, ahora, Downfall \cite{r3}.
+
+\begin{nota}
+\textbf{Downfall es de tipo Meltdown/MDS, no Spectre.} Su ventana transitoria no
+depende de ninguna predicción fallida: la abre el propio \texttt{gather}, que al tener
+una \textbf{excepción pendiente} (o necesitar una \emph{assist}) reenvía datos
+residuales a las instrucciones dependientes mientras el fallo se resuelve. Por eso
+Downfall pertenece a la familia de \textbf{Meltdown y MDS} (muestreo de datos), y no a
+la de Spectre \cite{r3,r9}.
+\end{nota}
+
+Durante la ventana transitoria, un atacante puede hacer que una instrucción dependiente
+deje una \enquote{huella} en la caché en función de un dato secreto; aunque el resultado
+se descarte, la huella permanece y puede leerse después midiendo tiempos de acceso.
+
+\section{Canal lateral: Flush+Reload}
+
+\textbf{Flush+Reload} convierte un estado microarquitectónico en información legible
+(\cref{fig:fr}):
+
+\begin{enumerate}
+  \item \textbf{Flush.} El atacante expulsa de la caché (con \texttt{clflush}) las 256
+  líneas de un buffer de sondeo, una por cada posible valor de un byte.
+  \item \textbf{Transmisión.} El código transitorio usa el byte secreto como índice y
+  accede a \texttt{buffer[secreto $\times$ stride]}, cargando esa línea en caché.
+  \item \textbf{Reload.} El atacante recorre las 256 líneas midiendo el tiempo de
+  acceso. La única que responde por debajo del \textbf{umbral de acierto}
+  (\emph{cache hit}) es la del valor secreto, de modo que el byte se infiere sin
+  leerlo directamente.
+\end{enumerate}
+
+El \emph{stride} (típicamente 4\,KiB, una página) separa las líneas para que el
+\emph{prefetcher} no contamine la medida. El umbral de tiempo se calibra al arrancar.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,node distance=14mm]
+  \tikzset{box/.style={draw=UMAblue,thick,rounded corners=2pt,fill=UMAblue!6,
+    text width=3.1cm,align=center,minimum height=2cm,inner sep=4pt}}
+  \node[box](flush){\textbf{1. Flush}\\[2pt]\texttt{clflush} de las 256 líneas del buffer de sondeo};
+  \node[box,right=of flush](tx){\textbf{2. Transmisión}\\[2pt]el código transitorio accede a \texttt{buffer[secreto]}};
+  \node[box,right=of tx](rl){\textbf{3. Reload}\\[2pt]se mide el tiempo de las 256 líneas; la rápida revela el byte};
+  \draw[-{Latex[length=3mm]},thick,UMAblue] (flush)--(tx);
+  \draw[-{Latex[length=3mm]},thick,UMAblue] (tx)--(rl);
+\end{tikzpicture}
+\caption{Canal lateral Flush+Reload: un estado de caché se convierte en información legible byte a byte.}
+\label{fig:fr}
+\end{figure}
+
+\section{La instrucción \texttt{gather} y el origen del fallo}
+
+La instrucción \texttt{VPGATHER}, que carga \textbf{elementos dispersos} de memoria en
+un registro vectorial a partir de un vector de índices, apareció con \textbf{AVX2}
+(Haswell, 2013) y se amplió después con \textbf{AVX-512} (a partir de Skylake-SP y
+Knights Landing). Tener \texttt{gather} no implica ser vulnerable: Haswell y Broadwell
+lo implementan pero \textbf{no} figuran entre los afectados; los procesadores vulnerables
+son los de \textbf{Skylake (2015)} en adelante hasta la 11.ª generación \cite{r2,r5}.
+Su implementación en hardware es compleja:
+el procesador descompone \texttt{gather} en múltiples \textbf{micro-operaciones} que
+interactúan con la memoria y con el \textbf{VRF} a través de \textbf{buffers
+intermedios}.
+
+Es en esa gestión interna donde nace Downfall: bajo ciertas optimizaciones, el reenvío
+especulativo entrega \textbf{valores residuales de usos anteriores} de esos
+registros/buffers ---posiblemente de \textbf{otro hilo hermano (SMT)} o de un contexto
+anterior--- en lugar de los datos legítimos \cite{r2,r4,r9}.
+
+\begin{nota}
+\textbf{Idea clave.} El atacante no necesita que la víctima ejecute \texttt{gather}.
+Basta con que los datos de la víctima \emph{pasen por los buffers SIMD}, lo que ocurre
+con operaciones comunes: lecturas vectoriales, cifrado \textbf{AES-NI} o copias de
+memoria con \texttt{REP MOV} (la base de \texttt{memcpy}) \cite{r2,r9}.
+\end{nota}
+
+\section{Gather Data Sampling (GDS) paso a paso}
+
+\textbf{GDS} es la técnica que corresponde al CVE-2022-40982. La secuencia
+(\cref{fig:gds}) es:
+
+\begin{enumerate}
+  \item \textbf{Apertura de la ventana transitoria.} El atacante hace que el propio
+  \texttt{gather} acceda a una dirección que \textbf{falla} (o que requiere una
+  \emph{assist}). Mientras la excepción se resuelve, la CPU sigue alimentando
+  especulativamente a las instrucciones dependientes: esa es la ventana que se explota.
+  \item \textbf{Ejecución de \texttt{gather}.} Bajo esas condiciones,
+  \texttt{gather} reenvía transitoriamente \textbf{un valor residual} del VRF/buffers
+  SIMD en vez del dato correcto.
+  \item \textbf{Codificación del valor.} Una instrucción dependiente usa ese valor
+  residual como \textbf{índice} sobre un buffer de sondeo, dejando una huella en una
+  línea de caché concreta.
+  \item \textbf{Recuperación por tiempos (Flush+Reload).} El atacante identifica qué
+  línea responde rápido e infiere el byte filtrado.
+\end{enumerate}
+
+Descartar los resultados de la ejecución transitoria \textbf{no borra} el efecto sobre
+la caché.
+
+\paragraph{Naturaleza de muestreo.} GDS no permite \enquote{leer la dirección X y
+obtener su contenido}: es un ataque \textbf{puramente de muestreo} \cite{r9}. El
+atacante obtiene \textbf{muestras} de datos residuales cuya utilidad depende de la
+actividad de la víctima, así que debe \textbf{repetir} el ataque muchas veces y
+\textbf{votar} el byte dominante en cada posición hasta reconstruir un secreto
+(p.\,ej., una clave).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small]
+  \tikzset{box/.style={draw=UMAblue,thick,rounded corners=2pt,fill=UMAblue!6,
+    align=center,inner sep=6pt}}
+  \node[box,text width=3.4cm](victim){\textbf{Víctima} (hilo hermano)\\[2pt]AES-NI / memcpy / carga vectorial};
+  \node[box,fill=black!5,draw=UMAgray,text width=3.4cm,below=1.5cm of victim](vrf){VRF / buffers SIMD\\\emph{compartidos}};
+  \node[box,text width=5.2cm,align=left,right=3.4cm of victim](att){\textbf{Atacante} (mismo núcleo físico)\\[3pt]
+    1. flush del buffer de sondeo\\
+    2. abre la ventana transitoria\\
+    3. \texttt{gather} $\rightarrow$ valor \textbf{residual}\\
+    4. codifica el byte en caché\\
+    5. Flush+Reload $\rightarrow$ byte\\[2pt]
+    \textit{(repetir $\times$ N muestras)}};
+  \draw[-{Latex[length=3mm]},thick,UMAblue] (victim)--(vrf)
+    node[midway,right,font=\scriptsize]{datos por los buffers SIMD};
+  \draw[-{Latex[length=3mm]},thick,UMAblue] (vrf.east) -- ++(1.0,0) |- (att.west);
+\end{tikzpicture}
+\caption{Esquema de Gather Data Sampling: los datos de la víctima pasan por los buffers SIMD compartidos y el atacante los muestrea desde el mismo núcleo físico.}
+\label{fig:gds}
+\end{figure}
+
+\section{Gather Value Injection (GVI)}
+
+Junto a GDS, el artículo de USENIX dedica una sección a una segunda técnica,
+\textbf{Gather Value Injection (GVI)} \cite{r3}. GVI combina la fuga de \texttt{gather}
+con la idea de \textbf{inyección} del ataque \textbf{LVI (Load Value Injection)}: el
+atacante deja valores en el VRF y, cuando un \texttt{gather} de la víctima falla o
+necesita una \emph{assist}, esta los consume transitoriamente, de forma análoga a LVI.
+Así, en vez de limitarse a \emph{muestrear} datos residuales, GVI permite forzar que la
+víctima opere sobre un valor elegido, habilitando fugas más dirigidas. En cualquier
+caso, GDS es la técnica central del CVE y la que se demuestra para robar claves; ambas
+comparten la misma raíz (el reenvío defectuoso de \texttt{gather}) y la mitigación de
+microcódigo neutraliza las dos \cite{r3,r4}.
+
+\section{Procesadores afectados y no afectados}
+
+\paragraph{Afectados.} Procesadores Intel de \textbf{Skylake (6.ª gen) en adelante} cuyo
+\texttt{gather} presenta el reenvío especulativo defectuoso desde el VRF \cite{r2,r5}:
+
+\begin{itemize}
+  \item \textbf{Intel Core 6.ª gen (Skylake)} hasta \textbf{11.ª gen (Tiger Lake y
+  Rocket Lake)}.
+  \item Familias \textbf{Xeon} derivadas: \textbf{Skylake-SP, Cascade Lake,
+  Ice Lake-SP}, muy desplegadas en servidores y nube pública.
+\end{itemize}
+
+\paragraph{No afectados} \cite{r2,r5}:
+
+\begin{itemize}
+  \item Microarquitecturas \textbf{posteriores}: \textbf{Alder Lake (12.ª) y
+  siguientes}. Intel las declara no afectadas, aunque no publica el detalle
+  microarquitectónico del motivo \cite{r5}.
+  \item \textbf{AMD} y \textbf{ARM}: Downfall es un fallo de implementación específico de
+  Intel. Que no aparezcan en INTEL-SA-00828 \cite{r4} no prueba nada por sí mismo
+  ---un aviso de Intel solo cubre productos de Intel---, pero la propia documentación de
+  Downfall acota el alcance a microarquitecturas de Intel \cite{r2}. En ARM, además, no
+  existe la instrucción \texttt{gather} de x86 (SVE define sus propias cargas
+  \emph{gather}), por lo que el mecanismo concreto de GDS no es trasladable.
+  \item Los \textbf{Atom} (y los \textbf{Celeron/Pentium} con núcleos Atom): usan una
+  microarquitectura distinta de la línea Core afectada. Que algunos, además, carezcan de
+  AVX2 es un motivo aparte.
+\end{itemize}
+
+\begin{nota}
+\textbf{Alcance real.} Intel supera el \textbf{70\,\% del mercado de servidores}
+\cite{r2}, y las microarquitecturas afectadas (Skylake-SP, Cascade Lake, Ice Lake-SP)
+están ampliamente desplegadas en la nube pública. Los grandes proveedores, no obstante,
+recibieron el parche bajo el embargo coordinado y lo aplicaron antes de la divulgación
+de agosto de 2023.
+\end{nota}
+
+El listado completo está en el aviso \textbf{INTEL-SA-00828} \cite{r4} y en la tabla
+consolidada de productos afectados de Intel \cite{r5}.
+
+\section{Modelo de amenaza y escenarios demostrados}
+
+\paragraph{Supuestos del atacante} \cite{r2,r9}:
+
+\begin{itemize}
+  \item Atacante \textbf{local}, \textbf{sin privilegios}, que ejecuta \textbf{código
+  nativo} en el \textbf{mismo núcleo físico} que la víctima.
+  \item Dos variantes: concurrencia en \textbf{hilos hermanos (SMT)} o
+  \textbf{alternancia} en el mismo hilo por cambios de contexto.
+  \item No necesita ninguna vulnerabilidad de software en la víctima ni elige el dato
+  (es muestreo). La víctima \textbf{no} necesita usar \texttt{gather}.
+\end{itemize}
+
+Los escenarios demostrados se recogen en la \cref{tab:escenarios}.
+
+\begin{table}[htbp]
+\centering
+\caption{Fronteras de aislamiento cruzadas por Downfall y demostraciones del autor.}
+\label{tab:escenarios}
+\small
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+\textbf{Frontera cruzada} & \textbf{Demostración} \\
+\midrule
+Entre procesos & Espionaje de caracteres imprimibles de otro proceso. \\
+Entre usuarios & Robo de claves AES de 128/256 bits de OpenSSL en segundos. \\
+Entre máquinas virtuales & Fuga de datos entre VMs que comparten el mismo host físico. \\
+Usuario $\rightarrow$ kernel & Fuga de datos del kernel de Linux. \\
+Enclaves Intel SGX & Fuga desde el enclave (el SO hostil es el modelo propio de SGX). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Fuera de alcance.} Ataques puramente \textbf{remotos} (siempre hace falta
+código del atacante en la máquina). La explotación \textbf{desde un navegador web} es,
+según el autor, \emph{posible en teoría pero no se ha demostrado}: requiere
+investigación e ingeniería adicionales \cite{r2}.
+
+\section{Anatomía del exploit (código comentado)}
+
+\begin{nota}
+\textbf{Procedencia del código.} Los fragmentos siguientes proceden del demo de
+laboratorio del framework \textbf{Crucible} (\texttt{demos/mds/downfall.c})
+\cite{r11}, que es un \textbf{simulador didáctico} (ver \cref{cap:resultados}),
+\textbf{no} un exploit de silicio. No son código propio del grupo: los usamos y
+adaptamos para la demostración. Reproducen la \emph{estructura} de un ataque GDS tal y
+como aparece en el artículo académico y en la documentación de Intel \cite{r2,r6}.
+\end{nota}
+
+\noindent\textbf{Primitiva Flush+Reload (flush del canal).}
+
+\begin{lstlisting}[style=c,caption={Flush del canal lateral (buffer de sondeo).},label={lst:flush}]
+#define FL_STRIDE_SHIFT 12                 // 4 KiB por valor: evita el prefetcher
+unsigned char* fr = mmap(NULL, 256 << FL_STRIDE_SHIFT, PROT_READ|PROT_WRITE,
+                         MAP_ANONYMOUS|MAP_PRIVATE, -1, 0);  // buffer de sondeo
+unsigned long umbral = get_cache_hit_threshold();          // calibrado al arrancar
+
+for (int i = 0; i < 256; i++)              // expulsa las 256 lineas de la cache
+    tt_flush(&fr[i << FL_STRIDE_SHIFT]);
+\end{lstlisting}
+
+\noindent\textbf{Supresión/recuperación de fallos.} Para que el acceso de \texttt{gather}
+que falla no aborte el proceso hay varias vías, todas válidas en silicio real: un
+manejador de \texttt{SIGSEGV} con \texttt{setjmp}/\texttt{longjmp} ---la técnica que ya
+usa el PoC original de Meltdown---, la especulación tras una rama mal predicha, o
+\textbf{Intel TSX}. Esta última ha dejado de ser práctica porque está \textbf{desactivada}
+(por microcódigo o por el kernel) en muchas CPU afectadas desde el ataque TAA. El demo de
+laboratorio emplea el manejador de \texttt{SIGSEGV}.
+
+\medskip
+\noindent\textbf{Núcleo del ataque.} Una carga que falla alarga la ventana
+transitoria; dentro de ella, \texttt{gather} entrega en el registro destino el
+\textbf{valor residual} del VRF en vez del dato correcto. Ese valor se reduce a su byte
+bajo, se multiplica por el stride y se usa para tocar \texttt{fr[byte]}, dejando la
+huella en caché. (El núcleo se implementa en ensamblador en línea de GCC, con los
+registros \texttt{YMM} y los operandos \texttt{\%0}--\texttt{\%2} de la sintaxis AT\&T.)
+
+\medskip
+\noindent\textbf{Reload.} El atacante recorre las 256 líneas midiendo tiempos; la
+única por debajo del umbral delata el byte filtrado. El recorrido se hace en orden
+mezclado para despistar al \emph{prefetcher}. El bucle completo
+---\texttt{flush} $\rightarrow$ (ventana + gather + codificar) $\rightarrow$
+\texttt{reload}--- se repite miles de veces y se \textbf{vota} el byte dominante.
+
+\begin{lstlisting}[style=c,caption={Reload y voto del byte dominante.},label={lst:reload}]
+for (int i = 0; i < 256; i++) {
+    int j = (i*167 + 13) & 255;                               // orden mezclado
+    hits[j] = tt_access_time(&fr[j << 12]) < umbral;          // acceso rapido?
+}
+for (int i = 0; i < 256; i++)
+    if (hits[i]) printf("Recovered %x\n", i);                 // el byte filtrado
+\end{lstlisting}
+
+% ======================================================================
+\chapter{Mitigaciones}
+\label{cap:mitigaciones}
+
+\section{Microcódigo (principal) --- INTEL-SA-00828}
+
+Intel publicó en \textbf{agosto de 2023} una actualización de \textbf{microcódigo} que
+\textbf{bloquea el reenvío transitorio de los resultados de \texttt{gather}},
+impidiendo que el código atacante observe datos especulativos de esa instrucción
+\cite{r2,r4}. Ataca la raíz del problema: según Intel, con el parche \texttt{gather}
+deja de reenviar datos de forma especulativa (deshabilitar AVX con la opción
+\texttt{force} también elimina la raíz, pero a costa de perder la instrucción).
+
+\begin{itemize}
+  \item \textbf{Entrega:} por actualización de BIOS/UEFI del fabricante o por el
+  sistema operativo al arrancar (\texttt{intel-microcode} en Linux; actualización
+  acumulativa en Windows). En Red Hat, el paquete \texttt{microcode\_ctl}
+  $\geq$ 20230808 \cite{r10}.
+  \item \textbf{Control en Linux} \cite{r9}:
+  \begin{itemize}
+    \item Parámetro de arranque \texttt{gather\_data\_sampling=} con valores
+    \texttt{force} (usa el microcódigo si existe; si no, \textbf{deshabilita AVX}) u
+    \texttt{off} (desactiva la mitigación; \texttt{mitigations=off} también la
+    desactiva).
+    \item Estado en
+    \texttt{/sys/devices/system/cpu/vulnerabilities/gather\_data\_sampling}, con
+    valores como \emph{Not affected}, \emph{Vulnerable}, \emph{Vulnerable:
+    No microcode}, \emph{Mitigation: Microcode}, \emph{Mitigation: Microcode
+    (locked)} o \emph{Mitigation: AVX disabled, no microcode} (lo que hace
+    \texttt{force} cuando no hay microcódigo disponible).
+    \item El MSR \texttt{IA32\_MCU\_OPT\_CTRL[GDS\_MITG\_LOCK]} permite
+    \textbf{bloquear} la mitigación para que no pueda desactivarse en caliente.
+  \end{itemize}
+\end{itemize}
+
+\section{Coste en rendimiento}
+
+\begin{itemize}
+  \item \textbf{Hasta ${\sim}50\,\%$} de sobrecarga en cargas que usan \texttt{gather}
+  en el camino crítico, según cifras que Intel comunicó a sus socios \cite{r2,r7}.
+  \item Mediciones independientes de \textbf{Phoronix} sobre un
+  \textbf{Core i7-1165G7} observaron caídas de entre ${\sim}11\,\%$ y ${\sim}39\,\%$
+  en pruebas sintéticas y de HPC \cite{r7,r8}.
+  \item En cargas que \textbf{no} usan \texttt{gather} intensivamente el impacto es
+  pequeño o despreciable. Afecta sobre todo a \textbf{HPC, IA/ML y procesamiento
+  numérico} vectorizado. Conviene no confundir alcance con coste: la \emph{fuga} puede
+  originarse en cualquier operación vectorial que mueva datos por los buffers SIMD
+  (AES-NI, \texttt{REP MOV}, cargas AVX), pero la \textbf{sobrecarga de la mitigación}
+  recae solo sobre las instrucciones \texttt{gather} \cite{r10}.
+\end{itemize}
+
+\section{Otras medidas (parciales o desaconsejadas)}
+
+\begin{itemize}
+  \item \textbf{Deshabilitar la mitigación:} Intel ofrece un mecanismo oficial para
+  hacerlo (\texttt{gather\_data\_sampling=off}), pero \textbf{Moghimi lo desaconseja},
+  porque incluso cargas sin \texttt{gather} mueven datos sensibles por los registros
+  vectoriales (copias de memoria, cambios de contexto) \cite{r2}.
+  \item \textbf{Deshabilitar SMT (Hyper-Threading):} reduce el escenario concurrente
+  hilo-hermano, pero \textbf{no} elimina la fuga por alternancia en el mismo hilo.
+  \item \textbf{Evitar \texttt{gather}/AVX} en software crítico: mitigación muy
+  parcial, porque la víctima no necesita usar \texttt{gather} para filtrar.
+  \item \textbf{Aislamiento de núcleos} (no compartir core entre inquilinos): defensa
+  en profundidad en entornos de nube.
+\end{itemize}
+
+\section{Detección}
+
+La detección es \textbf{difícil} \cite{r2}: el ataque se parece a una aplicación
+benigna (bucles de acceso a memoria y medición de tiempos) y los antivirus comerciales
+no lo detectan. En teoría, los contadores de rendimiento de hardware (PMC) podrían
+delatar tasas anómalas de \texttt{clflush} o de fallos de caché, pero no es una
+defensa fiable ni desplegada, y es evadible. La defensa efectiva es
+\textbf{preventiva} (microcódigo), no por detección.
+
+% ======================================================================
+\chapter{Resultados}
+\label{cap:resultados}
+
+Este capítulo presenta la \textbf{reproducción didáctica del flujo del ataque} con el
+simulador Crucible. No se incluyen medidas sobre máquinas afectadas reales porque el
+grupo no dispone de hardware vulnerable (Intel Core de 6.ª a 11.ª generación).
+
+\section{Reproducción didáctica del flujo del ataque con Crucible}
+
+El framework \textbf{Crucible} \cite{r11} permite reproducir de forma didáctica el
+mecanismo de Downfall en una máquina que \textbf{no} tiene por qué ser vulnerable,
+porque \emph{simula} la fuga por software y usa el canal de caché real de la CPU para
+la recuperación.
+
+\begin{nota}
+\textbf{Aviso de honestidad.} Crucible es un \textbf{simulador}, no un exploit de
+silicio. El valor no se \enquote{fuga} por ejecución transitoria real: el modelo
+software de buffers se \emph{ceba} con la memoria de la víctima mediante
+instrumentación con \textbf{Intel PIN}. Además, el equipo de referencia (Intel Core
+Ultra 9 185H, \textbf{Meteor Lake}) \textbf{no pertenece} a las generaciones
+afectadas: un GDS de silicio real \textbf{no aplicaría}.
+\end{nota}
+
+\noindent\textbf{Flujo con víctima real (PIN).}
+
+\begin{enumerate}
+  \item La víctima (\texttt{lab/victim\_vec.c}) ejecuta en bucle una carga vectorial
+  de 32 bytes sobre el secreto.
+  \item El \emph{pintool} instrumenta ese acceso y lo notifica por
+  \texttt{127.0.0.1:2851}.
+  \item El hilo \emph{listener} del atacante copia la línea de caché al buffer
+  simulado $\rightarrow$ \texttt{gds\_buffer} = secreto.
+  \item El atacante ejecuta \texttt{gather} sobre una dirección que falla; Crucible
+  intercepta el fallo y devuelve \texttt{gds\_buffer}.
+  \item El atacante codifica el byte en caché (Flush+Reload) y lo recupera.
+\end{enumerate}
+
+\noindent\textbf{Evidencia obtenida.} Los resultados se resumen en la
+\cref{tab:evidencia}.
+
+\begin{table}[htbp]
+\centering
+\caption{Evidencia de recuperación byte a byte con el simulador Crucible.}
+\label{tab:evidencia}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Secreto de la víctima & Byte dominante & Proporción \\
+\midrule
+\texttt{0xca} & \texttt{ca} & 38\,031 / 38\,276 (99,4\,\%) \\
+\texttt{0x3d} & \texttt{3d} & 34\,173 / 34\,343 (99,5\,\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Al cambiar el secreto cambia el byte recuperado: se lee la \textbf{memoria real de la
+víctima} ---a través de la instrumentación con PIN, no de la microarquitectura---, no una
+constante del YAML. Lo que queda \textbf{efectivamente verificado} es el canal
+\textbf{Flush+Reload}, el \textbf{voto estadístico} y el flujo completo del ataque; el
+reenvío transitorio desde el VRF está \emph{simulado}, de modo que el 99,4\,\% mide la
+fiabilidad del canal en este montaje y \textbf{no} la tasa de éxito de un GDS real. El
+ruido restante ($<1\,\%$) podría deberse al \emph{prefetcher}, a interrupciones o a la
+resolución del temporizador; el README de Crucible recomienda \textbf{desactivar los
+prefetchers} antes de los experimentos para acotarlo \cite{r11}.
+
+\begin{nota}
+\textbf{Nota sobre el control negativo.} Usar \texttt{0x3d} en lugar de \texttt{0xca}
+\textbf{no} es un control negativo: es otro caso positivo con otro secreto. Un control
+negativo correcto consiste en \textbf{detener la víctima} (o activar la mitigación
+simulada) y comprobar que \textbf{no aparece ningún byte dominante}. \emph{(Pendiente
+de ejecutar y añadir la salida.)}
+\end{nota}
+
+\noindent\textbf{Cómo lanzarlo.}
+
+\begin{lstlisting}[style=bash,caption={Lanzamiento del laboratorio Crucible.},label={lst:lanzar}]
+# Arranque sintetico (sin PIN, sin root)
+./lab.sh build
+./lab.sh run downfall      # debe recuperar 0xca
+./lab.sh check
+
+# Con victima real instrumentada por PIN
+./lab/demo-downfall-victim.sh 0xca 60     # domina 'ca'
+./lab/demo-downfall-victim.sh 0x3d 45     # domina '3d'
+\end{lstlisting}
+
+% ======================================================================
+\chapter{Conclusiones}
+\label{cap:conclusiones}
+
+\section{Puntos fuertes (desde la óptica del atacante)}
+
+\begin{itemize}
+  \item No requiere privilegios ni cooperación de la víctima, que \textbf{ni siquiera
+  usa \texttt{gather}} \cite{r2,r9}.
+  \item Cruza casi todas las fronteras de aislamiento: proceso, VM, usuario/kernel y
+  \textbf{SGX} \cite{r2}.
+  \item Es rápida: permite robar una clave AES en segundos y se construyó en
+  ${\sim}2$ semanas \cite{r2}.
+  \item Afecta a una enorme base instalada: las CPU vulnerables se venden desde 2015
+  (${\sim}8$ años hasta la divulgación) y cubren la mayoría del mercado de servidores
+  \cite{r2}.
+\end{itemize}
+
+\section{Puntos débiles y limitaciones}
+
+\begin{itemize}
+  \item Necesita \textbf{código local} del atacante en el \textbf{mismo núcleo
+  físico}; no hay ataque puramente remoto, y el navegador es solo teórico \cite{r2}.
+  \item Es \textbf{muestreo estadístico}: el atacante no elige el dato y debe repetir y
+  votar \cite{r9}.
+  \item Tiene \textbf{mitigación de raíz} por microcódigo, activada por defecto una vez
+  instalada \cite{r10}.
+  \item Las microarquitecturas nuevas (Alder Lake y posteriores) \textbf{no} están
+  afectadas \cite{r5}.
+\end{itemize}
+
+\section{Lecciones de diseño}
+
+\begin{itemize}
+  \item El \textbf{aislamiento impuesto por software} (SO, hipervisor, enclaves) puede
+  quedar \textbf{anulado} por el comportamiento interno del hardware \cite{r2}.
+  \item La causa no es un error puntual sino una \textbf{optimización de rendimiento}
+  que llevaba años desplegada; las estructuras \textbf{compartidas} (el VRF y los
+  \emph{line fill buffers}, LFB) necesitan cuidado extra, y el propio autor advierte que
+  otros
+  fabricantes con SRAM compartida deberían revisarlo \cite{r2}.
+  \item Las defensas de MDS (\texttt{VERW} al cambiar de contexto) \textbf{no} cubrían
+  el VRF expuesto por \texttt{gather}, por eso hizo falta microcódigo específico
+  \cite{r2}.
+  \item La mitigación crea una \textbf{tensión real} en HPC/IA por su coste, lo que
+  tienta a desactivarla ---algo \textbf{desaconsejado} \cite{r2,r7}.
+\end{itemize}
+
+% ======================================================================
+%  APENDICES
+% ======================================================================
+\begin{umaappendices}
+
+\umaappendix{Comparación con la familia de ataques transitorios}
+\label{anexo:comparacion}
+
+La \cref{tab:familia} sitúa Downfall dentro de la familia de ataques de ejecución
+transitoria.
+
+\begin{table}[htbp]
+\centering
+\caption{Downfall frente a la familia de ataques de ejecución transitoria.}
+\label{tab:familia}
+\small
+\begin{tabularx}{\textwidth}{@{}l c X X X@{}}
+\toprule
+\textbf{Ataque} & \textbf{Año} & \textbf{Fuente de la fuga} & \textbf{Frontera principal} & \textbf{Raíz} \\
+\midrule
+Spectre & 2018 & Memoria del espacio de la víctima (leída vía caché) & Dentro del proceso / sandbox; v2 cruza procesos, kernel y VM & Especulación por predicción errónea de saltos \\
+Meltdown & 2018 & Memoria del kernel (carga con fallo) & Usuario $\rightarrow$ kernel & Comprobación de permisos tardía: el dato se reenvía antes de anular la carga \\
+RIDL / ZombieLoad / Fallout (MDS) & 2019 & LFB, \emph{store buffer}, \emph{load ports} & Entre dominios (SMT) & Muestreo de buffers internos \\
+Downfall (GDS/GVI) & 2023 & VRF / buffers SIMD vía \texttt{gather} & Entre dominios + SGX & Reenvío especulativo de \texttt{gather} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\umaappendix{Línea temporal de la divulgación}
+\label{anexo:timeline}
+
+\begin{table}[htbp]
+\centering
+\caption{Cronología de la divulgación coordinada de Downfall.}
+\label{tab:timeline}
+\small
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+\textbf{Fecha} & \textbf{Hito} \\
+\midrule
+ago 2015 & Llegan al mercado los primeros procesadores afectados (Skylake) \cite{r2}. \\
+24 ago 2022 & Moghimi notifica la vulnerabilidad a Intel \cite{r2}. \\
+ago 2022 -- ago 2023 & Embargo coordinado de casi un año \cite{r2}. \\
+8 ago 2023 & Intel publica INTEL-SA-00828 y el microcódigo \cite{r4}. \\
+9 ago 2023 & Presentación en Black Hat USA 2023 \cite{r2}. \\
+11 ago 2023 & Presentación en USENIX Security Symposium 2023 \cite{r3}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\umaappendix{Glosario}
+\label{anexo:glosario}
+
+\begin{description}[style=nextline,leftmargin=0pt,font=\normalfont\bfseries\color{UMAblue}]
+  \item[AVX2 / AVX-512] Extensiones vectoriales de x86-64.
+  \item[\texttt{gather} / \texttt{VPGATHER}] Instrucción que reúne elementos dispersos
+  de memoria en un registro vectorial.
+  \item[VRF (Vector Register File)] Banco de registros vectoriales interno.
+  \item[Ventana transitoria] Intervalo de ejecución especulativa antes de descartar.
+  \item[Flush+Reload] Canal lateral de caché basado en tiempos de acceso.
+  \item[SMT / Hyper-Threading] Dos hilos lógicos compartiendo un núcleo físico.
+  \item[MDS] \emph{Microarchitectural Data Sampling} (familia RIDL / ZombieLoad /
+  Fallout).
+  \item[SGX] Enclaves seguros de Intel.
+  \item[Microcódigo] Firmware de bajo nivel de la CPU, actualizable.
+  \item[GDS / GVI] \emph{Gather Data Sampling} / \emph{Gather Value Injection}.
+\end{description}
+
+\end{umaappendices}
+
+% ======================================================================
+%  BIBLIOGRAFIA Y CONTRAPORTADA
+% ======================================================================
+\backmatter
+\printbibliography[title={Bibliografía}]
+\cleardoublepage
+\MakeUMABackCover
+
+\end{document}
+% ======================================================================

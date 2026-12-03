@@ -1,0 +1,17 @@
+# Configuracion de compilacion para latexmk / Overleaf
+# La plantilla usa fuentes OpenType (Malacitana) -> requiere LuaLaTeX.
+
+$pdf_mode = 4;   # 4 = LuaLaTeX
+$lualatex = 'lualatex -interaction=nonstopmode -shell-escape -synctex=1 %O %S';
+
+# Bibliografia: biblatex con backend biber (latexmk lo detecta, pero lo fijamos)
+$bibtex_use = 2;
+
+# Nomenclatura (paquete nomencl): genera el .nls a partir del .nlo
+add_cus_dep('nlo', 'nls', 0, 'makenlo2nls');
+sub makenlo2nls {
+    system("makeindex -s nomencl.ist -o \"$_[0].nls\" \"$_[0].nlo\"");
+}
+
+# Ficheros intermedios a limpiar con "latexmk -c"
+$clean_ext .= ' nlo nls nlg run.xml bbl bcf synctex.gz';
